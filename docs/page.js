@@ -53,11 +53,13 @@
     const go = () => { if (canvas._want !== want) return; const z = entry.size, pad = entry.pad || 0, t = z + 2 * pad, r = Math.floor(k / entry.cols), c = k % entry.cols;
       ctx.imageSmoothingQuality = "high"; ctx.drawImage(im, c * t + pad, r * t + pad, z, z, 0, 0, canvas.width, canvas.height); };
     if (im.complete && im.naturalWidth) go(); else im.addEventListener("load", go, { once: true });
+    if (!canvas._decoded?.has(entry.sprite) && im.decode) im.decode().then(() => { (canvas._decoded ||= new Set()).add(entry.sprite); go(); }, () => {});
   }
   function drawTruth(canvas) {                                         // the ground truth, scaled the same way as the frames
     const im = sprite(S.sample.gt), ctx = canvas.getContext("2d"), want = S.sample.gt; canvas._want = want;
     const go = () => { if (canvas._want !== want) return; ctx.imageSmoothingQuality = "high"; ctx.drawImage(im, 0, 0, canvas.width, canvas.height); };
     if (im.complete && im.naturalWidth) go(); else im.addEventListener("load", go, { once: true });
+    if (im.decode) im.decode().then(go, () => {});                    // Safari can report a preloaded image complete before it can be drawn
     cm(canvas);
   }
   const cm = (node) => { node.classList.remove("cm-magma", "cm-viridis"); node.classList.add(`cm-${S.dom.colormap}`); return node; };
