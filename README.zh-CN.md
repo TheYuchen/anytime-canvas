@@ -107,5 +107,3 @@ pip install -e ".[inference]"       # adds PyTorch for the canvas models
 ## 许可
 
 代码采用 MIT 许可。`examples/` 和 `docs/data/` 的样本来自 OADAT（CC BY-NC 4.0）和 OpenFWI（CC BY-NC-SA 4.0），沿用各自的许可。详见 [`examples/LICENSE`](examples/LICENSE) 和 [`docs/data/LICENSE`](docs/data/LICENSE)。第三方声明见 [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md)。
-
-本研究获美国国家科学基金会（NSF，项目编号 2513431）和 Commonwealth Cyber Initiative（CCI，项目编号 HS-2Q26-046）部分资助。[乔治梅森大学研究计算办公室](https://orc.gmu.edu)提供了计算资源，这些资源的经费部分来自 NSF 项目 2018631。

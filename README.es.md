@@ -107,5 +107,3 @@ Consulta la [ficha de los modelos](docs/checkpoints.md), la [preparación de los
 ## Licencia
 
 El código se distribuye bajo la licencia MIT. Los datos de ejemplo de `examples/` y `docs/data/` proceden de OADAT (CC BY-NC 4.0) y OpenFWI (CC BY-NC-SA 4.0) y conservan sus respectivas licencias. Consulta [`examples/LICENSE`](examples/LICENSE) y [`docs/data/LICENSE`](docs/data/LICENSE). Los avisos de terceros figuran en [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
-
-Este trabajo recibió financiación parcial de la National Science Foundation (proyecto 2513431) y de la Commonwealth Cyber Initiative (CCI, subvención HS-2Q26-046). La [Office of Research Computing de George Mason University](https://orc.gmu.edu) aportó recursos de cómputo financiados en parte por la National Science Foundation (proyecto 2018631).

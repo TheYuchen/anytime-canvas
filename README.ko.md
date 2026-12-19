@@ -107,5 +107,3 @@ pip install -e ".[inference]"       # adds PyTorch for the canvas models
 ## 라이선스
 
 코드는 MIT 라이선스로 배포합니다. `examples/`와 `docs/data/`에 있는 샘플은 OADAT(CC BY-NC 4.0)와 OpenFWI(CC BY-NC-SA 4.0)에서 가져왔으며 각 데이터셋의 라이선스를 따릅니다. [`examples/LICENSE`](examples/LICENSE)와 [`docs/data/LICENSE`](docs/data/LICENSE)에서 자세한 내용을 확인할 수 있습니다. 제3자 라이선스 정보는 [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md)에 있습니다.
-
-이 연구는 미국 국립과학재단(NSF, 과제 번호 2513431)과 Commonwealth Cyber Initiative(CCI, 과제 번호 HS-2Q26-046)의 지원을 일부 받았습니다. 조지 메이슨 대학교의 [Office of Research Computing](https://orc.gmu.edu)에서 제공한 컴퓨팅 자원은 미국 국립과학재단의 지원(과제 번호 2018631)으로 일부 마련되었습니다.

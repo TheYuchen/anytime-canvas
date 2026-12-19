@@ -107,5 +107,3 @@ Weights, data preparation and the evaluation protocol are described in [`docs/ch
 ## License
 
 Code is released under the MIT License. Sample data under `examples/` and `docs/data/` is derived from OADAT (CC BY-NC 4.0) and OpenFWI (CC BY-NC-SA 4.0) and keeps those licenses; see [`examples/LICENSE`](examples/LICENSE) and [`docs/data/LICENSE`](docs/data/LICENSE). Third-party notices are in [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
-
-This work was supported in part by the National Science Foundation under Award 2513431 and by the Commonwealth Cyber Initiative (CCI) under grant HS-2Q26-046. This project was supported by resources provided by the Office of Research Computing at George Mason University (URL: https://orc.gmu.edu) and funded in part by grants from the National Science Foundation (Award Number 2018631).

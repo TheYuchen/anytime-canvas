@@ -4,7 +4,7 @@
   const DATA = window.ANYTIME_DEMO, NS = "http://www.w3.org/2000/svg";
   const $ = (id) => document.getElementById(id);
   const el = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
-  const INK = "#1f1c18", HOLLOW = getComputedStyle(document.documentElement).getPropertyValue("--hollow").trim(), VERM = "#b8431a", PAPER = "#f5f1ea";
+  const INK = "#222222", HOLLOW = getComputedStyle(document.documentElement).getPropertyValue("--hollow").trim(), VERM = "#b8431a", PAPER = "#ffffff";
   const db = (x) => `${x.toFixed(1)} dB`;
   const sec = (ms) => (ms / 1000).toFixed(1);
   const signed = (x) => { const v = Math.round(x * 10) / 10; return v > 0 ? `+${v.toFixed(1)}` : v < 0 ? `\u2212${(-v).toFixed(1)}` : "0.0"; };
@@ -29,11 +29,41 @@
     const str = k1 in tb ? tb[k1] : k1 in en ? en[k1] : key;
     return vars ? str.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)) : str;
   }
-  const th = (key, vars, n) => {                                         // as HTML: text escaped, the two packet marks inserted
-    const v = {}; for (const k in vars || {}) v[k] = k === "dot" || k === "ring" ? vars[k] : esc(vars[k]);
-    return esc(t(key, null, n)).replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m))
-      .replace(/(\S*\s?)(<svg[\s\S]*?<\/svg>)(\s?[,.;:\u3001\u3002\uff0c]?)/g, '<span class="nw">$1$2$3</span>');   // a mark stays with its word and stop
+  // Numbers that change while the session plays use equal-width digits. Each sentence is first laid out with every such number
+  // at its widest value (GHOST, set per domain); the lines it breaks into are then kept for every value, so a shorter number only
+  // shifts its own line a little and never rewraps the sentence. th() returns the HTML with that widest version attached as .g.
+  const GHOST = {};
+  const zeros = (v) => String(v).replace(/\d/g, "0");
+  const th = (key, vars, n) => {
+    const html = thWith(key, vars, n, false);
+    if (!vars || !Object.keys(vars).some((k) => k in GHOST)) return html;
+    const h = new String(html); h.g = thWith(key, vars, n, true); return h;
   };
+  function thWith(key, vars, n, ghost) {                                 // as HTML: text escaped, the two packet marks inserted
+    const v = {}; for (const k in vars || {}) v[k] = k === "dot" || k === "ring" ? vars[k]
+      : k in GHOST ? `<span class="tnum">${esc(ghost ? GHOST[k] : vars[k])}</span>` : esc(vars[k]);
+    return esc(t(key, null, n)).replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m))
+      .replace(/([^\s<>]*\s?)(<svg[\s\S]*?<\/svg>)([,.;:)\u3001\u3002\uff0c]?)/g, '<span class="nw">$1$2$3</span>');   // a mark stays with its word and stop (never reaching into a tag)
+  }
+  const textNodes = (el) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), out = []; for (let x = w.nextNode(); x; x = w.nextNode()) out.push(x); return out; };
+  const breakCache = new Map();
+  function breaksOf(el) {                                                // [text node, offset] where each new line starts
+    const out = [], rg = document.createRange(), lh = parseFloat(getComputedStyle(el).lineHeight) || 20; let top = null;
+    textNodes(el).forEach((x, ni) => { const s = x.textContent;
+      for (let i = 0; i < s.length; i++) { if (/\s/.test(s[i])) continue; rg.setStart(x, i); rg.setEnd(x, i + 1); const r = rg.getClientRects()[0];
+        if (!r) continue; if (top !== null && r.top > top + lh / 2) out.push([ni, i]); top = r.top; } });
+    return out;
+  }
+  function put(el, h) {                                                  // set a changing text with the line breaks of its widest version
+    if (!h || !h.g) { el.innerHTML = String(h || ""); return; }
+    const key = `${el.id}|${el.clientWidth}|${h.g}`;
+    let br = breakCache.get(key);
+    if (!br) { el.innerHTML = h.g; br = breaksOf(el); breakCache.set(key, br); }
+    el.innerHTML = String(h);
+    const nodes = textNodes(el);
+    for (let j = br.length - 1; j >= 0; j--) { const [ni, i] = br[j], x = nodes[ni]; if (!x || i > x.textContent.length) continue;
+      const tail = i > 0 ? x.splitText(i) : x; tail.parentNode.insertBefore(document.createElement("br"), tail); }
+  }
   function fill(node, key, slots) {                                      // text with {slot}s that are elements
     node.textContent = "";
     t(key).split(/(\{\w+\})/).forEach((part) => {
@@ -153,15 +183,44 @@
   // ---------------- first screen
   const hero = Figure($("ring"), $("ring").parentNode, [$("img"), $("foot")]);
   let order = [];                                                      // per sensor: slots in order of arrival (inner dot first)
-  const silentSet = () => {
-    if (!S.off) return null;
-    if (S.dom.domain === "pat") { const [a, l] = S.off.split("-").map(Number); return { a, l, has: (j) => l > 0 && (j - a + 16) % 16 < l, k: a * 16 + l }; }
-    const m = +S.off; return { mask: m, has: (j) => !((m >> j) & 1), k: m };
+  const silOf = (off) => {
+    if (!off) return null;
+    if (S.dom.domain === "pat") { const [a, l] = off.split("-").map(Number); return { a, l, has: (j) => l > 0 && (j - a + 16) % 16 < l, k: a * 16 + l }; }
+    const m = +off; return { mask: m, has: (j) => !((m >> j) & 1), k: m };
   };
+  const silentSet = () => silOf(S.off);
+  // ---------------- the words under the ring, as functions of the moment and the silenced sensors (also used to reserve their height)
+  function heroTexts(tm, sil) {
+    const r = race(), total = S.dom.nodes * 8, kEnd = r.grid_ms.length - 1, full = r.models.canvas.psnr[kEnd], batchEnd = r.models.batch.psnr[kEnd];
+    if (sil) {
+      const quiet = r.times_ms.filter((row, j) => sil.has(j)).length, arrived = (S.dom.nodes - quiet) * 8;
+      return { cap: th(`read.silent.${S.dom.domain}`, { q: quiet, a: arrived, n: total, dot: DOT, db: db(S.sample.free.psnr[sil.k]) }, quiet),
+               verdict: th(`verdict.silent.${S.dom.domain}`, { db: db(full), n: total }) };
+    }
+    const k = kAt(tm), score = r.models.canvas.psnr[k], arrived = r.times_ms.flat().filter((x) => x <= tm).length;
+    const v = { s: sec(r.grid_ms[k]), a: arrived, n: total, dot: DOT, ring: RING, db: db(score) };
+    return { cap: th(!arrived ? "read.none" : arrived < total ? "read.some" : "read.all", v),
+             verdict: arrived === total ? th("verdict.all", { db: db(batchEnd) })
+               : th("verdict.wait", { s: sec(end() - tm), r: total - arrived, gain: signed(full - score), n: total }, total - arrived) };
+  }
+  function compareTexts(tm) {
+    const r = race(), k = kAt(tm), arrived = r.times_ms.flat().filter((x) => x <= tm).length, total = S.dom.nodes * 8;
+    const cap = (key, score, extra) => `<b>${esc(t(key))}</b>PSNR <span class="tnum">${db(score)}</span>` + (extra ? `<span class="note">${esc(extra)}</span>` : "");
+    return { intro: th("cmp.intro", { a: arrived, n: total, s: sec(tm) }), k,
+             canvas: cap("cmp.canvas", r.models.canvas.psnr[k]),
+             batch: cap("cmp.batch", r.models.batch.psnr[k], t(arrived < total ? "cmp.batch.part" : "cmp.batch.all")),
+             subset: cap("cmp.subset", r.models.subset.psnr[k]) };
+  }
+  function landsText(tm, sil) {
+    const r = race(), g = r.grid_ms, k = kAt(tm);
+    let arrived = 0, fresh = 0;
+    r.times_ms.forEach((row, j) => row.forEach((tt) => { if (sil && sil.has(j)) return; if (tt <= tm) arrived++; if (tt <= g[k] && k > 0 && tt > g[k - 1]) fresh++; }));
+    return sil ? th(`lands.silent.${S.dom.domain}`) : !arrived ? th("lands.none") : th("lands.read", { s: sec(g[k]), f: fresh, a: arrived }, fresh);
+  }
   let prevArrived = null, hoverText = null;
   const units = () => (S.dom.domain === "pat" ? ["sensor", "sensors"] : ["receiver group", "receiver groups"]);
-  const DOT = `<svg width="11" height="11" aria-hidden="true"><circle cx="5.5" cy="5.5" r="4" fill="${INK}"/></svg>`;
-  const RING = `<svg width="11" height="11" aria-hidden="true"><circle cx="5.5" cy="5.5" r="3.6" fill="none" stroke="${HOLLOW}" stroke-width="1.3"/></svg>`;
+  const DOT = `<svg class="mark" viewBox="1.5 1.5 8 8" aria-hidden="true"><circle cx="5.5" cy="5.5" r="4" fill="${INK}"/></svg>`;
+  const RING = `<svg class="mark" viewBox="1.25 1.25 8.5 8.5" aria-hidden="true"><circle cx="5.5" cy="5.5" r="3.6" fill="none" stroke="${HOLLOW}" stroke-width="1.3"/></svg>`;
   let verdictHTML = "";
   function fitEndLabel(axis) {
     const endLabel = axis.querySelector(".mk");
@@ -188,20 +247,10 @@
     prevArrived = states;
     const arrived = states.flat().filter((v) => v === 1).length, img = cm($("img"));
     const kEnd = r.grid_ms.length - 1, full = r.models.canvas.psnr[kEnd], batchEnd = r.models.batch.psnr[kEnd];
-    if (sil) {
-      const fr = S.sample.free, quiet = states.filter((row) => row[0] === 4).length;
-      draw(img, fr, sil.k);
-      $("ring-cap").innerHTML = th(`read.silent.${S.dom.domain}`, { q: quiet, a: arrived, n: total, dot: DOT, db: db(fr.psnr[sil.k]) }, quiet);
-      verdictHTML = th(`verdict.silent.${S.dom.domain}`, { db: db(full), n: total });
-    } else {
-      const k = kAt(tm), score = r.models.canvas.psnr[k], shown = sec(r.grid_ms[k]);   // the moment of the frame on screen
-      draw(img, r.models.canvas, k);
-      const v = { s: shown, a: arrived, n: total, dot: DOT, ring: RING, db: db(score) };
-      $("ring-cap").innerHTML = th(!arrived ? "read.none" : arrived < total ? "read.some" : "read.all", v);
-      verdictHTML = arrived === total ? th("verdict.all", { db: db(batchEnd) })
-        : th("verdict.wait", { s: sec(end() - tm), r: total - arrived, gain: signed(full - score), n: total }, total - arrived);
-    }
-    if (!hoverText) $("verdict").innerHTML = verdictHTML;
+    if (sil) draw(img, S.sample.free, sil.k); else draw(img, r.models.canvas, kAt(tm));
+    const words = heroTexts(tm, sil);
+    put($("ring-cap"), words.cap); verdictHTML = words.verdict;
+    if (!hoverText) put($("verdict"), verdictHTML);
     const tg = $("silence"); tg.setAttribute("aria-pressed", String(!!sil)); tg.textContent = t(`silence.${sil ? "off" : "on"}.${S.dom.domain}`);
     const f = 100 * tm / end();
     document.querySelectorAll(".axis").forEach((ax) => { ax.querySelector(".done").style.width = `${f}%`; const h = ax.querySelector(".handle");
@@ -217,12 +266,9 @@
     const r = race(), sil = silentSet(), tm = sil ? end() : S.t, k = kAt(tm), arrived = r.times_ms.flat().filter((x) => x <= tm).length, total = S.dom.nodes * 8;
     draw(cm($("cmp-canvas")), r.models.canvas, k); draw(cm($("cmp-batch")), r.models.batch, k); draw(cm($("cmp-subset")), r.models.subset, k);
     drawTruth($("cmp-truth"));
-    $("cmp-intro").textContent = t("cmp.intro", { a: arrived, n: total, s: sec(tm) });
-    const cap = (id, key, score, extra) => { const c = $(id); c.textContent = ""; const b = document.createElement("b"); b.textContent = t(key);
-      c.append(b, document.createTextNode(`PSNR ${db(score)}`)); if (extra) { const e = document.createElement("span"); e.className = "note"; e.textContent = extra; c.appendChild(e); } };
-    cap("cmp-canvas-cap", "cmp.canvas", r.models.canvas.psnr[k]);
-    cap("cmp-batch-cap", "cmp.batch", r.models.batch.psnr[k], t(arrived < total ? "cmp.batch.part" : "cmp.batch.all"));
-    cap("cmp-subset-cap", "cmp.subset", r.models.subset.psnr[k]);
+    const words = compareTexts(tm);
+    put($("cmp-intro"), words.intro); $("cmp-canvas-cap").innerHTML = words.canvas;
+    $("cmp-batch-cap").innerHTML = words.batch; $("cmp-subset-cap").innerHTML = words.subset;
   }
   function buildHero() {
     const r = race(), n = S.dom.nodes, total = n * 8;
@@ -274,12 +320,12 @@
     sv.setAttribute("viewBox", "0 0 1000 36"); sv.setAttribute("preserveAspectRatio", "none"); sv.innerHTML = "";
     const lo = Math.min(...p, b) - 1, hi = Math.max(...p, b) + 1, X = (ms) => 1000 * ms / end(), Y = (v) => 34 - 32 * (v - lo) / (hi - lo);
     const pts = []; g.forEach((ms, k) => { pts.push(`${X(ms).toFixed(1)},${Y(p[k]).toFixed(1)}`); pts.push(`${X(k + 1 < g.length ? g[k + 1] : end()).toFixed(1)},${Y(p[k]).toFixed(1)}`); });
-    el("polygon", { points: `0,34 ${pts.join(" ")} 1000,34`, fill: "rgba(31,28,24,0.07)" }, sv);
+    el("polygon", { points: `0,34 ${pts.join(" ")} 1000,34`, fill: "rgba(34, 34, 34,0.07)" }, sv);
     el("polyline", { points: pts.join(" "), fill: "none", stroke: INK, "stroke-width": 1.5, "vector-effect": "non-scaling-stroke" }, sv);
-    $("spark-dot").style.top = `${2 + 36 * Y(b) / 36}px`;
+    $("spark-dot").style.top = `calc(var(--z) * ${(2 + Y(b)).toFixed(2)}px)`;
     $("spark-cap").textContent = t("spark.cap", { a: db(p[kEnd]), b: db(b) });
   }
-  function status(txt) { hoverText = txt || null; $("verdict").innerHTML = hoverText || verdictHTML; }
+  function status(txt) { hoverText = txt || null; put($("verdict"), hoverText || verdictHTML); }
 
   // ---------------- time: play, drag the handle, keys
   let raf = null, last = 0;
@@ -295,7 +341,7 @@
     S.playing = true; icons(true);
     last = performance.now();
     const goal = until || end();
-    const step = (now) => { S.t = Math.min(goal, S.t + RATE(S.t) * (now - last)); last = now; paintHero(true);
+    const step = (now) => { S.t = Math.min(goal, S.t + RATE(S.t) * Math.max(0, now - last)); last = now; paintHero(true);
       if (S.t >= goal) { stop(); if (then) then(); return; } raf = requestAnimationFrame(step); };
     raf = requestAnimationFrame(step);
   }
@@ -337,8 +383,8 @@
     }));
     const lo = Math.min(...P), hi = Math.max(...P), ev = $("ev").getContext("2d"), W = 512, z = W / G;
     ev.fillStyle = PAPER; ev.fillRect(0, 0, W, W);
-    for (let i = 0; i < G * G; i++) { ev.fillStyle = `rgba(31,28,24,${(0.9 * (P[i] - lo) / Math.max(hi - lo, 1e-9)).toFixed(3)})`; ev.fillRect((i % G) * z, Math.floor(i / G) * z, z, z); }
-    ev.strokeStyle = "#d6cdbf"; ev.lineWidth = 1.5;
+    for (let i = 0; i < G * G; i++) { ev.fillStyle = `rgba(34, 34, 34,${(0.9 * (P[i] - lo) / Math.max(hi - lo, 1e-9)).toFixed(3)})`; ev.fillRect((i % G) * z, Math.floor(i / G) * z, z, z); }
+    ev.strokeStyle = "#dddddd"; ev.lineWidth = 1.5;
     for (let q = 1; q < G; q++) { ev.beginPath(); ev.moveTo(q * z, 0); ev.lineTo(q * z, W); ev.moveTo(0, q * z); ev.lineTo(W, q * z); ev.stroke(); }
     draw(cm($("ev-img")), sil ? S.sample.free : r.models.canvas, sil ? sil.k : k);
     const o = $("ev-out").getContext("2d"); o.clearRect(0, 0, W, W);
@@ -347,7 +393,7 @@
     outlineCells(o, sum, G);
     const o2 = $("ev-out2").getContext("2d"); o2.clearRect(0, 0, W, W); outlineCells(o2, sum, G);   // the same cells on the weight grid
     const arrived = r.times_ms.flat().filter((x) => x <= tm).length;
-    $("ev-read").textContent = sil ? t(`lands.silent.${S.dom.domain}`) : !arrived ? t("lands.none") : t("lands.read", { s: sec(g[k]), f: fresh.length, a: arrived }, fresh.length);
+    put($("ev-read"), landsText(tm, sil));
   }
 
   // ---------------- sensors: hover shows where a sensor's packets land; click or drag silences
@@ -640,14 +686,58 @@
   function relabel() { const q = S.t, was = S.playing; stop(); staticText(); buildAll(); S.t = q; paintHero(false); if (was) play(); writeURL(); }
   staticText();
 
-  function layoutTruth() {
-    const side = document.querySelector(".panels .side"), img = $("img"), box = img.parentNode;
-    if (!side || getComputedStyle(side).display === "none") return;
-    const ib = img.getBoundingClientRect(), bb = box.getBoundingClientRect();
-    side.style.width = `${ib.width}px`; side.style.marginTop = `${ib.top - bb.top}px`;
+  // Every text that changes while the session plays gets the height of its longest version, so nothing below it moves.
+  function lockHeight(el, htmls) {
+    if (!el || !el.offsetParent) return;
+    const keep = el.innerHTML; el.style.minHeight = "";
+    let m = 0; for (const h of htmls) { put(el, h); m = Math.max(m, el.getBoundingClientRect().height); }
+    el.innerHTML = keep; el.style.minHeight = `${Math.ceil(m)}px`;
   }
-  window.addEventListener("resize", layoutTruth);
-  function buildAll() { if (L.domain && L.domain !== S.dom.domain) stopLive(); domains(); buildHero(); renderRevoke(); status(""); footprint(null); liveBox(); if (isLive()) { paintLive(); send(); } layoutTruth(); }
+  function reserveHeights() {
+    breakCache.clear();
+    const g = race().grid_ms, moments = [0, ...g, end()];
+    const sils = [silentSet(), silOf(S.dom.domain === "pat" ? "4-4" : String(0b11100)), silOf(S.dom.domain === "pat" ? "0-1" : String(0b11110))].filter(Boolean);
+    const hero = moments.map((tm) => heroTexts(tm, null)).concat(sils.map((x) => heroTexts(end(), x)));
+    const hover = [0, S.dom.nodes - 1].flatMap((j) => ["", "silent."].map((q) => esc(t(`hover.${q}${S.dom.domain}`, { j: j + 1 }))));
+    const live = [th("live.read", { a: S.dom.nodes * 8, n: S.dom.nodes * 8, o: 0, dot: DOT, ring: RING }), th("live.read", { a: 8, n: S.dom.nodes * 8, o: S.dom.nodes * 8 - 8, dot: DOT, ring: RING })];
+    lockHeight($("ring-cap"), hero.map((x) => x.cap).concat(live));
+    lockHeight($("verdict"), hero.map((x) => x.verdict).concat(hover, [esc(t(`live.hint.${S.dom.domain}`))]));
+    const cmp = moments.map(compareTexts);
+    ["intro", "canvas", "batch", "subset"].forEach((key) => lockHeight($(key === "intro" ? "cmp-intro" : `cmp-${key}-cap`), cmp.map((x) => x[key])));
+    lockHeight($("ev-read"), moments.map((tm) => landsText(tm, null)).concat(sils.map((x) => landsText(end(), x))));
+    const notes = [...$("steps").querySelectorAll("button")].map((b, i) => i);    // the four notes of taking a packet back
+    if (notes.length) { const keep = S.step; const htmls = notes.map((i) => { S.step = i; renderRevoke(); return $("rv-note").innerHTML; }); S.step = keep; renderRevoke(); lockHeight($("rv-note"), htmls); }
+    paintHero(false);                                                    // redraw the texts with line breaks taken in the final font
+  }
+  let reserveTimer = null;
+  const reserveSoon = () => { clearTimeout(reserveTimer); reserveTimer = setTimeout(reserveHeights, 120); };
+  window.addEventListener("resize", reserveSoon);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(reserveHeights);
+  function layoutTruth() {
+    const side = document.querySelector(".panels .side");
+    if (!side || getComputedStyle(side).display === "none") return;
+    // Both columns share the available width. Changing the truth width also resizes the reconstruction.
+    const panels = side.parentElement, main = panels.querySelector(".main"), g = hero.g;
+    const available = panels.getBoundingClientRect().width - parseFloat(getComputedStyle(panels).columnGap);
+    const width = Math.min(parseFloat(getComputedStyle(main).flexBasis), available / (1 + g.img[2] / g.W));
+    side.style.width = `${width * g.img[2] / g.W}px`;
+    side.style.marginTop = `${width * g.img[1] / g.H}px`;
+  }
+  function fitScale() {                                                  // wide screens: scale the whole page with the smaller of width and height
+    const z = innerWidth <= 1100 ? 1 : Math.max(1, Math.min(innerWidth / 1440, innerHeight / 900, 1.8));
+    document.documentElement.style.setProperty("--z", z.toFixed(3));
+  }
+  fitScale();
+  window.addEventListener("resize", () => { fitScale(); layoutTruth(); });
+  function setGhosts() {
+    const r = race(), total = S.dom.nodes * 8, p = r.models.canvas.psnr, full = p[p.length - 1];
+    const widest = (xs) => xs.map(zeros).reduce((m, x) => (x.length > m.length ? x : m), "");
+    for (const k of ["a", "r", "q", "f", "o"]) GHOST[k] = zeros(total);           // n, the total, never changes
+    GHOST.s = widest([sec(end()), ...r.grid_ms.map((g) => sec(end() - g))]);
+    GHOST.db = widest([...p, ...r.models.batch.psnr, ...r.models.subset.psnr, ...S.sample.free.psnr].map(db));
+    GHOST.gain = widest(p.map((x) => signed(full - x)));
+  }
+  function buildAll() { setGhosts(); if (L.domain && L.domain !== S.dom.domain) stopLive(); domains(); buildHero(); renderRevoke(); status(""); footprint(null); liveBox(); if (isLive()) { paintLive(); send(); } layoutTruth(); reserveHeights(); }
   const restored = readURL();
   buildAll();
   if (!restored) {                                                    // once: packets fall in, a pause at 4.1 s, then the rest
