@@ -1,0 +1,24 @@
+Example node latents
+
+pat_latents.npy and fwi_latents.npy hold the per-node latents of ten test samples
+(listed in samples.json), produced by the per-node encoders from the test data of two
+public datasets. They keep the licenses of those datasets and are provided for
+non-commercial research use.
+
+pat_latents.npy: derived from the simulated cylinders dataset (SCD) of OADAT,
+Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0),
+https://creativecommons.org/licenses/by-nc/4.0/
+
+  F. Ozdemir, B. Lafci, X. L. Dean-Ben, D. Razansky, F. Perez-Cruz.
+  OADAT: Experimental and Synthetic Clinical Optoacoustic Data for Standardized
+  Image Processing. Transactions on Machine Learning Research, 2023.
+  https://github.com/berkanlafci/oadat
+
+fwi_latents.npy: derived from the CurveVel-A family of OpenFWI,
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+(CC BY-NC-SA 4.0), https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+  C. Deng, S. Feng, H. Wang, X. Zhang, P. Jin, Y. Feng, Q. Zeng, Y. Chen, Y. Lin.
+  OpenFWI: Large-Scale Multi-Structural Benchmark Datasets for Full Waveform
+  Inversion. NeurIPS Datasets and Benchmarks Track, 2022.
+  https://openfwi-lanl.github.io/

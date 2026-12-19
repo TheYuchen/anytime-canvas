@@ -1,0 +1,76 @@
+name: Packet Board
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare replay and optional local inference
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f docs/index.html
+          mkdir _site
+          cp -R docs/. _site/
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/v1.0"
+          tmp=$(mktemp -d)
+          fetch() {
+            curl --fail --silent --show-error --proto '=https' --proto-redir '=https' \
+              --location --retry 2 --max-time 240 "$base/$1" -o "$tmp/$1"
+          }
+          if ! fetch SHA256SUMS-live; then
+            echo "::notice::No live checksums. Serving replay."
+            exit 0
+          fi
+          for key in fwi pat; do
+            file="anytime-live-$key.tar.gz"
+            if ! awk -v f="$file" '$2==f && $1 ~ /^[a-fA-F0-9]+$/ && length($1)==64 && NF==2 {print $1 "  " f; n++} END{exit (n!=1)}' "$tmp/SHA256SUMS-live" > "$tmp/expected"; then
+              continue
+            fi
+            if fetch "$file" && (cd "$tmp" && sha256sum --strict --check expected); then
+              if ! python3 scripts/stage_live.py "$tmp/$file" "$key" _site/live/v1.0; then
+                echo "::warning::Skipped invalid optional bundle $key."
+              fi
+            else
+              echo "::warning::Using replay for unavailable bundle $key."
+            fi
+          done
+          root=_site/live/v1.0
+          if [[ ! -f "$root/pat/assets.json" && ! -f "$root/fwi/assets.json" ]]; then
+            echo "::notice::No live model. Serving replay."
+            exit 0
+          fi
+          if python3 scripts/stage_live.py --runtime "$root"; then
+            python3 scripts/stage_live.py --index "$root"
+          else
+            echo "::warning::Runtime download or verification failed. Serving replay."
+          fi
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+  deploy:
+    needs: site
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

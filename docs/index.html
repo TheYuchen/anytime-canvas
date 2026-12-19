@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reconstruct as It Arrives</title>
+<meta name="description" content="Over a slow link that drops packets, this model reconstructs the image from whatever has arrived, so a reconstruction is ready long before the last packet.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Reconstruct as It Arrives">
+<meta property="og:description" content="Over a slow link that drops packets, this model reconstructs the image from whatever has arrived, so a reconstruction is ready long before the last packet.">
+<meta property="og:url" content="https://theyuchen.github.io/anytime-canvas/">
+<meta property="og:image" content="https://theyuchen.github.io/anytime-canvas/media/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Sixteen sensors around a photoacoustic image; after 4.1 seconds 23 of 128 packets have arrived and the image scores 31.1 dB.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="page.css">
+<link rel="preload" as="image" href="data/pat_2215_race_canvas.webp" fetchpriority="high">
+<link rel="preload" as="image" href="data/pat_2215_gt.png">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="cm-magma" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.0015 0.0137 0.0396 0.0743 0.1131 0.1590 0.2117 0.2654 0.3167 0.3660 0.4147 0.4635 0.5128 0.5629 0.6136 0.6649 0.7164 0.7674 0.8169 0.8633 0.9043 0.9372 0.9609 0.9767 0.9867 0.9928 0.9961 0.9973 0.9969 0.9951 0.9924 0.9894 0.9871"/><feFuncG type="table" tableValues="0.0005 0.0118 0.0311 0.0520 0.0655 0.0684 0.0620 0.0602 0.0717 0.0903 0.1104 0.1299 0.1482 0.1654 0.1818 0.1981 0.2150 0.2337 0.2559 0.2837 0.3196 0.3649 0.4183 0.4762 0.5356 0.5949 0.6537 0.7118 0.7696 0.8271 0.8843 0.9415 0.9914"/><feFuncB type="table" tableValues="0.0139 0.0687 0.1335 0.2027 0.2768 0.3527 0.4186 0.4618 0.4854 0.4980 0.5047 0.5077 0.5076 0.5047 0.4985 0.4888 0.4753 0.4578 0.4365 0.4124 0.3881 0.3686 0.3596 0.3645 0.3822 0.4103 0.4462 0.4882 0.5349 0.5857 0.6401 0.6975 0.7495"/></feComponentTransfer></filter>
+  <filter id="cm-viridis" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.2670 0.2770 0.2823 0.2829 0.2788 0.2706 0.2590 0.2450 0.2297 0.2143 0.1994 0.1856 0.1727 0.1607 0.1490 0.1378 0.1276 0.1206 0.1206 0.1323 0.1579 0.1966 0.2461 0.3041 0.3692 0.4401 0.5160 0.5958 0.6785 0.7624 0.8456 0.9261 0.9932"/><feFuncG type="table" tableValues="0.0049 0.0503 0.0950 0.1359 0.1755 0.2141 0.2515 0.2877 0.3224 0.3556 0.3876 0.4186 0.4488 0.4785 0.5081 0.5375 0.5669 0.5964 0.6258 0.6550 0.6838 0.7118 0.7389 0.7647 0.7889 0.8111 0.8312 0.8487 0.8637 0.8764 0.8873 0.8973 0.9062"/><feFuncB type="table" tableValues="0.3294 0.3757 0.4173 0.4534 0.4834 0.5071 0.5247 0.5373 0.5457 0.5512 0.5546 0.5568 0.5579 0.5581 0.5573 0.5549 0.5506 0.5436 0.5335 0.5197 0.5017 0.4792 0.4520 0.4199 0.3829 0.3410 0.2943 0.2433 0.1895 0.1371 0.0997 0.1041 0.1439"/></feComponentTransfer></filter>
+</svg>
+<header class="top">
+  <nav class="links"><a href="#citation" id="paper-link"><span data-i18n="nav.cite">Cite</span> <span aria-hidden="true">↓</span></a><a href="https://github.com/TheYuchen/anytime-canvas"><span data-i18n="nav.code">Code</span> <span aria-hidden="true">↗</span></a><a href="https://github.com/TheYuchen/anytime-canvas/blob/main/docs/checkpoints.md#weights"><span data-i18n="nav.weights">Weights</span> <span class="size">257 MB</span></a></nav>
+  <span class="langs" id="langs" aria-label="Language" data-i18n-label="a11y.langs"></span>
+</header>
+
+<section class="hero" id="play">
+  <div class="intro">
+    <h1 lang="en">Reconstruct as It Arrives</h1>
+    <p class="sub" lang="en">Additive fusion for anytime tomographic imaging</p>
+    <p class="authors" data-i18n="authors">Yuchen Yuan, Hanhan Wu and Lei Yang, George Mason University. To appear at AAAI 2027.</p>
+    <p class="claim" id="claim" data-i18n="claim">Over a slow link that drops packets, this model reconstructs the image from whatever has arrived, so a reconstruction is ready long before the last packet.</p>
+    <p class="lede" id="lede">Sixteen sensors around the tissue each send eight packets. Every packet adds its own contribution to a canvas laid out like the image; a wrong packet is removed by subtracting its contribution.</p>
+    <p class="jump2" id="jump2"></p>
+    <p class="domains" id="domains"></p>
+    <div class="live" id="live" hidden>
+      <button class="toggle" id="live-load"></button>
+      <p class="live-note" id="live-note"></p>
+      <div class="live-bar" id="live-bar" hidden><i></i></div>
+      <button class="linkish" id="live-cancel" hidden data-i18n="live.cancel">Cancel</button>
+      <button class="linkish" id="live-back" hidden data-i18n="live.back">Back to the replay</button>
+    </div>
+  </div>
+
+  <div class="fig">
+    <div class="panels">
+      <figure class="main">
+        <div class="ringbox"><svg id="ring" role="group" viewBox="0 0 500 500"></svg><canvas id="img" class="cm"></canvas><canvas id="foot" class="over"></canvas><canvas id="truth-mini" class="cm mini-truth" width="256" height="256"></canvas><span class="mini-cap" data-i18n="truth">Ground truth</span></div>
+        <div class="below">
+          <p class="readout" id="ring-cap" aria-live="polite"></p>
+          <div class="acts" id="acts"></div>
+          <p class="tools" id="tools"></p>
+          <div class="time">
+            <button class="play" id="play-btn" aria-label="Play" data-i18n-label="a11y.play"><svg viewBox="0 0 16 16"><path id="play-icon" d="M4 2 14 8 4 14z"/></svg></button>
+            <div class="axis" id="axis"><svg class="spark" id="spark" aria-hidden="true"></svg><span class="spark-dot" id="spark-dot" aria-hidden="true"></span><span class="spark-lab" aria-hidden="true">PSNR</span><div class="rail"></div><div class="done" id="done"></div><div class="handle" id="handle" role="slider" tabindex="0" aria-label="Time" data-i18n-label="a11y.time"><span class="now"></span></div></div>
+          </div>
+          <div class="pop" id="pop" hidden></div>
+          <p class="spark-cap" id="spark-cap"></p>
+          <p class="verdict" id="verdict"></p>
+          <p class="jump" id="jump"></p>
+        </div>
+      </figure>
+      <figure class="side"><canvas class="sq cm" id="truth" width="512" height="512" role="img" aria-label="Ground truth" data-i18n-label="truth"></canvas><figcaption data-i18n="truth">Ground truth</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<main class="article">
+  <h2 id="compare-h" data-i18n="cmp.h2">The same packets, other decoders</h2>
+  <p id="cmp-intro"></p>
+</main>
+<section class="compare" id="compare">
+  <figure><canvas class="sq cm" id="cmp-canvas" width="256" height="256"></canvas><figcaption id="cmp-canvas-cap"></figcaption></figure>
+  <figure><canvas class="sq cm" id="cmp-batch" width="256" height="256"></canvas><figcaption id="cmp-batch-cap"></figcaption></figure>
+  <figure><canvas class="sq cm" id="cmp-subset" width="256" height="256"></canvas><figcaption id="cmp-subset-cap"></figcaption></figure>
+  <figure><canvas class="sq cm" id="cmp-truth" width="256" height="256" role="img" aria-label="Ground truth" data-i18n-label="truth"></canvas><figcaption data-i18n="truth">Ground truth</figcaption></figure>
+</section>
+
+<main class="article">
+  <h2 id="lands-h" data-i18n="lands.h2">Where each packet lands</h2>
+  <p data-i18n="lands.p">A shared network turns every packet, on its own, into a contribution on a coarse grid laid over the image, together with a weight that says how sure it is. The canvas keeps the sums. Move the time slider and watch the weight fill in.</p>
+</main>
+<section class="lands" id="lands">
+  <figure><div class="stackbox"><canvas id="ev" width="512" height="512" class="sq ev"></canvas><canvas id="ev-out2" class="over" width="512" height="512"></canvas></div><figcaption data-i18n="lands.ev">Weight collected so far, cell by cell (darker means more)</figcaption></figure>
+  <figure><div class="stackbox"><canvas id="ev-img" class="sq cm" width="512" height="512"></canvas><canvas id="ev-out" class="over" width="512" height="512"></canvas></div><figcaption data-i18n="lands.img">The image</figcaption></figure>
+  <div class="ev-text">
+    <p class="ev-read" id="ev-read"></p>
+    <div class="time" id="time2">
+      <button class="play" id="play2" aria-label="Play" data-i18n-label="a11y.play"><svg viewBox="0 0 16 16"><path class="play-icon" d="M4 2 14 8 4 14z"/></svg></button>
+      <div class="axis" id="axis2"><div class="rail"></div><div class="done"></div><div class="handle" role="slider" tabindex="0" aria-label="Time" data-i18n-label="a11y.time"><span class="now"></span></div></div>
+    </div>
+  </div>
+</section>
+
+<main class="article">
+  <h2 id="revoke-h" data-i18n="rv.h2">Removing a wrong packet</h2>
+  <p data-i18n="rv.p">One packet arrives carrying another sample’s data. Its contribution stays in the sum while more packets arrive. Because nothing else in the state depends on it, one subtraction removes it, and the image matches what the other packets produce on their own.</p>
+</main>
+
+<section class="stage" id="revoke">
+  <div class="rv-fig"><div class="ringbox" id="rv-box"><svg id="rv-ring" role="img"></svg><canvas id="rv-after" class="cm"></canvas><canvas id="rv-before" class="cm"></canvas><div class="curtain" id="curtain"><b></b></div><span class="cmp-l" id="cmp-l" data-i18n="rv.before">before</span><span class="cmp-r" id="cmp-r" data-i18n="rv.after">after</span></div><p class="rv-sample" id="rv-sample"></p></div>
+  <div class="rv-text">
+    <ol class="steps" id="steps"></ol>
+    <p class="rv-note" id="rv-note"></p>
+  </div>
+</section>
+
+<main class="article">
+  <h2 id="scale-h" data-i18n="scale.h2">The wait grows with the array</h2>
+  <p data-i18n="scale.p">Every sensor sends over its own link at the same time, so the first eighth of the packets arrives in the same 4.1 seconds regardless of array size, while the last packet arrives later as more sensors are added. On the photoacoustic task, one packet from every sensor already gives the canvas a higher score than either attention model reaches with every packet.</p>
+  <img class="chart" loading="lazy" src="media/wait_vs_nodes_paper.png" data-i18n-alt="scale.alt" alt="Median time until every packet has arrived grows from 66 to 106 seconds as the array grows from 16 to 1,024 sensors, while the first eighth arrives after 4.1 seconds at every size.">
+</main>
+
+<main class="article">
+  <h2 id="citation" data-i18n="cite.h2">Citation</h2>
+  <pre class="bib" id="bib">@inproceedings{yuan2027reconstruct,
+  title     = {Reconstruct as It Arrives: Additive Fusion for Anytime Tomographic Imaging},
+  author    = {Yuan, Yuchen and Wu, Hanhan and Yang, Lei},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  year      = {2027}
+}</pre>
+  <p class="bib-copy"><button class="linkish" id="bib-copy" data-i18n="cite.copy">Copy BibTeX</button></p>
+  <h2 id="about" data-i18n="about.h2">About this page</h2>
+  <p class="fine" id="about1">In the replay, every image was rendered beforehand by the models from the paper and comes from <a href="https://github.com/TheYuchen/anytime-canvas/tree/main/docs/data">data/</a>. After you click “Run the model in this browser”, the canvas model runs on your computer; nothing you do is sent anywhere. Arrival times come from one simulated session of an underwater acoustic channel: 500 bit/s, 128-byte packets, 20% loss, with lost packets resent after 10 s. Each packet takes 2.048 s, so arrivals fall on a regular time grid and sessions often end at the same moment. Scores are PSNR of each sample against its ground truth.</p>
+  <p class="fine" id="about2">The sensors are drawn where their packets put their weight: around the image for the photoacoustic array, along the top for the seismic receivers. Photoacoustic samples come from the OADAT simulated cylinders dataset (CC BY-NC 4.0); seismic samples from OpenFWI CurveVel-A (CC BY-NC-SA 4.0). See <a href="data/LICENSE">data/LICENSE</a>. Type: Source Serif 4 (<a href="fonts/OFL.txt">SIL Open Font License</a>).</p>
+  <p class="fine" id="about3" hidden></p>
+  <p class="fine" id="about4" data-i18n="about.thanks">This work was supported in part by the National Science Foundation under Award 2513431 and by the Commonwealth Cyber Initiative (CCI) under grant HS-2Q26-046. This project was supported by resources provided by the Office of Research Computing at George Mason University (https://orc.gmu.edu) and funded in part by grants from the National Science Foundation (Award Number 2018631).</p>
+</main>
+
+<script src="data/demo_data.js"></script>
+<script src="i18n.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
