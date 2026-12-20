@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reconstruct as It Arrives</title>
-<meta name="description" content="Over a slow link that drops packets, this model reconstructs the image from whatever has arrived, so a reconstruction is ready long before the last packet.">
+<meta name="description" content="Over a slow, lossy link, you do not have to wait for the last packet. This model reconstructs the image from whatever has arrived so far.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Reconstruct as It Arrives">
-<meta property="og:description" content="Over a slow link that drops packets, this model reconstructs the image from whatever has arrived, so a reconstruction is ready long before the last packet.">
+<meta property="og:description" content="Over a slow, lossy link, you do not have to wait for the last packet. This model reconstructs the image from whatever has arrived so far.">
 <meta property="og:url" content="https://theyuchen.github.io/anytime-canvas/">
 <meta property="og:image" content="https://theyuchen.github.io/anytime-canvas/media/social.png">
 <meta property="og:image:width" content="1200">
@@ -33,8 +33,8 @@
     <h1 lang="en">Reconstruct as It Arrives</h1>
     <p class="sub" lang="en">Additive fusion for anytime tomographic imaging</p>
     <p class="authors" data-i18n="authors">Yuchen Yuan, Hanhan Wu and Lei Yang, George Mason University. To appear at AAAI 2027.</p>
-    <p class="claim" id="claim" data-i18n="claim">Over a slow link that drops packets, this model reconstructs the image from whatever has arrived, so a reconstruction is ready long before the last packet.</p>
-    <p class="lede" id="lede">Sixteen sensors around the tissue each send eight packets. Every packet adds its own contribution to a canvas laid out like the image; a wrong packet is removed by subtracting its contribution.</p>
+    <p class="claim" id="claim" data-i18n="claim">Over a slow, lossy link, you do not have to wait for the last packet. This model reconstructs the image from whatever has arrived so far.</p>
+    <p class="lede" id="lede">Sixteen sensors around the tissue send eight packets each. Hit play, or click any sensor to silence it.</p>
     <p class="jump2" id="jump2"></p>
     <p class="domains" id="domains"></p>
     <div class="live" id="live" hidden>
@@ -69,8 +69,50 @@
   </div>
 </section>
 
+<section class="why" id="why">
 <main class="article">
-  <h2 id="compare-h" data-i18n="cmp.h2">The same packets, other decoders</h2>
+  <h2 id="why-h" data-i18n="why.h2">Why a sum?</h2>
+</main>
+<div class="why-row">
+<div class="why-text">
+  <p data-i18n="why.b1">Sensors sit around a target, or along the surface above it, sending measurements back as packets over slow, lossy links. Some packets arrive early, while others get dropped and resent.</p>
+  <p data-i18n="why.b2">A normal decoder waits for the last packet, so the whole array waits on its slowest link. Feed it early packets and it puts structure in the wrong places. An attention model trained on partial arrivals copes better, but it still re-decodes every received packet together.</p>
+</div>
+<figure class="demo" id="demo-link">
+  <div class="demo-vis"><svg id="link-svg" viewBox="0 0 400 400" role="img" aria-labelledby="link-read"></svg></div>
+  <figcaption class="demo-text">
+    <p class="demo-inst" data-i18n="why.link.inst">Pick an array size to see how long each sensor takes to finish all eight packets.</p>
+    <p class="demo-ctl" id="link-sizes"></p>
+    <p class="demo-read" id="link-read" aria-live="polite"></p>
+    <p class="demo-take" data-i18n="why.link.take">Every sensor transmits in parallel, so the first eighth stays near 4.1 s while more sensors stretch out the wait for the last packet.</p>
+  </figcaption>
+</figure>
+</div>
+<div class="why-row">
+<div class="why-text">
+  <p data-i18n="why.b3">You want an image from whatever packets have arrived, one that sharpens as more come in. Just as important, the work to absorb a packet should not grow as you add more sensors.</p>
+  <p data-i18n="why.b4">So give every packet the same simple job: paint its own weighted patch onto a small grid laid out like the image. Add each new patch into a running sum, and render an image from that sum whenever you need one.</p>
+  <p data-i18n="why.b5">Addition buys you two things at once: the same set of packets gives the same canvas whatever order they arrived in, and the fusion state keeps a fixed size. And if a packet is flagged as wrong later, keeping its contribution lets you subtract it straight back out.</p>
+  <p data-i18n="why.b6">In the toy below, each sensor draws hand-made arcs using geometry alone. In the real model, training teaches the network where each packet should land and how to build a good image even from an early sum.</p>
+</div>
+<figure class="demo" id="demo-toy">
+  <div class="demo-vis toy-vis"><canvas id="toy-canvas" width="193" height="193" aria-hidden="true"></canvas><canvas id="toy-wrongarcs" width="193" height="193" aria-hidden="true"></canvas><canvas id="toy-ghost" width="193" height="193" aria-hidden="true"></canvas><svg id="toy-svg" viewBox="0 0 400 400" role="group"></svg><span class="toy-tag" data-i18n="why.toy.tag">Toy illustration</span></div>
+  <figcaption class="demo-text">
+    <p class="demo-inst" data-i18n="why.toy.inst">Click sensors around the ring in any order to add their arcs to the grid.</p>
+    <p class="demo-read" id="toy-read" aria-live="polite"></p>
+    <p class="demo-acts" id="toy-acts"></p>
+    <p class="demo-cap" data-i18n="why.toy.cap">This sketch imitates classical back-projection, which scores 22.8 dB on complete photoacoustic data against 31.91 dB for the canvas. The real model learns each packet's pattern and weight from the packet, its sensor and its slot.</p>
+  </figcaption>
+</figure>
+</div>
+<div class="why-row why-end">
+<div class="why-text">
+  <p data-i18n="why.b7">Put it together and you can deliver a reconstruction as soon as the image settles, then keep refining or correcting it as late packets arrive.</p>
+</div>
+</div>
+</section>
+<main class="article">
+  <h2 id="compare-h" data-i18n="cmp.h2">What do other decoders do with the same packets?</h2>
   <p id="cmp-intro"></p>
 </main>
 <section class="compare" id="compare">
@@ -81,8 +123,8 @@
 </section>
 
 <main class="article">
-  <h2 id="lands-h" data-i18n="lands.h2">Where each packet lands</h2>
-  <p data-i18n="lands.p">A shared network turns every packet, on its own, into a contribution on a coarse grid laid over the image, together with a weight that says how sure it is. The canvas keeps the sums. Move the time slider and watch the weight fill in.</p>
+  <h2 id="lands-h" data-i18n="lands.h2">Where does each packet land?</h2>
+  <p data-i18n="lands.p">Here is the same bookkeeping inside the trained model. A shared network reads each packet on its own and paints two maps onto a coarse grid over the image: a content contribution and a weight saying how sure it is. Drag the slider below and watch the weight fill in.</p>
 </main>
 <section class="lands" id="lands">
   <figure><div class="stackbox"><canvas id="ev" width="512" height="512" class="sq ev"></canvas><canvas id="ev-out2" class="over" width="512" height="512"></canvas></div><figcaption data-i18n="lands.ev">Weight collected so far, cell by cell (darker means more)</figcaption></figure>
@@ -97,8 +139,8 @@
 </section>
 
 <main class="article">
-  <h2 id="revoke-h" data-i18n="rv.h2">Removing a wrong packet</h2>
-  <p data-i18n="rv.p">One packet arrives carrying another sample’s data. Its contribution stays in the sum while more packets arrive. Because nothing else in the state depends on it, one subtraction removes it, and the image matches what the other packets produce on their own.</p>
+  <h2 id="revoke-h" data-i18n="rv.h2">What if a wrong packet slips in?</h2>
+  <p data-i18n="rv.p">Here is the toy's wrong packet again, this time in the trained model: one packet carries another sample's data, and one subtraction takes it back out. Step through it below.</p>
 </main>
 
 <section class="stage" id="revoke">
@@ -109,13 +151,9 @@
   </div>
 </section>
 
-<main class="article">
-  <h2 id="scale-h" data-i18n="scale.h2">The wait grows with the array</h2>
-  <p data-i18n="scale.p">Every sensor sends over its own link at the same time, so the first eighth of the packets arrives in the same 4.1 seconds regardless of array size, while the last packet arrives later as more sensors are added. On the photoacoustic task, one packet from every sensor already gives the canvas a higher score than either attention model reaches with every packet.</p>
-  <img class="chart" loading="lazy" src="media/wait_vs_nodes_paper.png" data-i18n-alt="scale.alt" alt="Median time until every packet has arrived grows from 66 to 106 seconds as the array grows from 16 to 1,024 sensors, while the first eighth arrives after 4.1 seconds at every size.">
-</main>
 
-<main class="article">
+<main class="article ends">
+<div class="cite-col">
   <h2 id="citation" data-i18n="cite.h2">Citation</h2>
   <pre class="bib" id="bib">@inproceedings{yuan2027reconstruct,
   title     = {Reconstruct as It Arrives: Additive Fusion for Anytime Tomographic Imaging},
@@ -124,14 +162,19 @@
   year      = {2027}
 }</pre>
   <p class="bib-copy"><button class="linkish" id="bib-copy" data-i18n="cite.copy">Copy BibTeX</button></p>
+</div>
+<div class="about-col">
   <h2 id="about" data-i18n="about.h2">About this page</h2>
-  <p class="fine" id="about1">In the replay, every image was rendered beforehand by the models from the paper and comes from <a href="https://github.com/TheYuchen/anytime-canvas/tree/main/docs/data">data/</a>. After you click “Run the model in this browser”, the canvas model runs on your computer; nothing you do is sent anywhere. Arrival times come from one simulated session of an underwater acoustic channel: 500 bit/s, 128-byte packets, 20% loss, with lost packets resent after 10 s. Each packet takes 2.048 s, so arrivals fall on a regular time grid and sessions often end at the same moment. Scores are PSNR of each sample against its ground truth.</p>
-  <p class="fine" id="about2">The sensors are drawn where their packets put their weight: around the image for the photoacoustic array, along the top for the seismic receivers. Photoacoustic samples come from the OADAT simulated cylinders dataset (CC BY-NC 4.0); seismic samples from OpenFWI CurveVel-A (CC BY-NC-SA 4.0). See <a href="data/LICENSE">data/LICENSE</a>. Type: Source Serif 4 (<a href="fonts/OFL.txt">SIL Open Font License</a>).</p>
+  <p class="fine" id="about0" data-i18n="why.about">This page mixes three things: replayed model outputs, the simulated channel model running in your browser, and hand-made sketches.</p>
+  <p class="fine" id="about1">The replay shows images pre-rendered by the paper's models and stored in <a href="https://github.com/TheYuchen/anytime-canvas/tree/main/docs/data">data/</a>. If you click "Run the model in this browser", the canvas model runs locally on your machine and sends nothing over the network. Arrival times come from one simulated session of an underwater acoustic channel: 500 bit/s, 128-byte packets, 20% loss, and a 10 s resend delay for lost packets. Because each packet takes 2.048 s, arrivals fall on a regular grid and sessions often end at the same timestamp. All scores are PSNR against each sample's ground truth.</p>
+  <p class="fine" id="about2">Each sensor is drawn where its packets place their weight: in a ring around the photoacoustic image, and along the top of the seismic section. Photoacoustic samples come from the OADAT simulated cylinders dataset (CC BY-NC 4.0); seismic samples come from OpenFWI CurveVel-A (CC BY-NC-SA 4.0). See <a href="data/LICENSE">data/LICENSE</a>. Set in Source Serif 4 (<a href="fonts/OFL.txt">SIL Open Font License</a>).</p>
   <p class="fine" id="about3" hidden></p>
+</div>
 </main>
 
 <script src="data/demo_data.js"></script>
 <script src="i18n.js"></script>
+<script src="toy.js"></script>
 <script src="page.js"></script>
 </body>
 </html>

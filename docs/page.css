@@ -269,3 +269,68 @@ body.is-live .below .tools { display: none; }
 .readout svg.mark { width: 0.42em; height: 0.42em; vertical-align: 0.05em; margin: 0 0.04em; }      /* the mark sits right against the stop after it */
 /* numbers that change during playback use equal-width digits (page.js keeps each sentence's line breaks fixed) */
 .tnum, .axis, .handle .now { font-variant-numeric: tabular-nums; }
+/* desktop first screen: title column | ring with the time control under it | truth with the reading and the verdict under it */
+@media (min-width: 1101px) {
+  .hero { grid-template-columns: calc(300px * var(--z)) minmax(0, 1fr); gap: calc(40px * var(--z)); }
+  .hero h1 { font-size: calc(54px * var(--z)); word-break: normal; overflow-wrap: normal; }   /* page.js shrinks it if a word is still too wide */
+  .panels .main { flex-basis: calc(520px * var(--z)); }
+  .panels .side { width: calc(320px * var(--z)); margin-top: 0; }
+  .panels .side canvas.sq { display: block; }
+  .panels .side figcaption { text-align: left; }
+  .side .readout, .side .verdict { text-align: left; text-wrap: wrap; }
+  .side .readout { font-size: calc(18px * var(--z)); margin-top: calc(22px * var(--z)); }
+  .side .verdict { font-size: calc(17px * var(--z)); margin-top: calc(12px * var(--z)); }
+  .below .time { margin-top: calc(6px * var(--z)); }
+}
+/* "Why a sum?": two sketches, each a picture beside its controls and reading */
+.demo { display: grid; grid-template-columns: calc(400px * var(--z)) minmax(0, calc(400px * var(--z))); gap: calc(48px * var(--z)); align-items: center; justify-content: start;
+        max-width: calc(1360px * var(--z)); margin: calc(18px * var(--z)) auto calc(30px * var(--z)); padding: 0 var(--left); }
+.demo-vis { position: relative; width: 100%; aspect-ratio: 1; }
+.demo-vis svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#link-svg { overflow: visible; }
+.demo-text { font-size: calc(17px * var(--z)); line-height: 1.55; text-align: left; }
+.demo-text p { margin: 0 0 calc(12px * var(--z)); }
+.demo-inst { color: var(--soft); }
+.demo-ctl { color: var(--soft); }
+.demo-ctl button { background: none; border: 0; padding: 0 calc(2px * var(--z)); cursor: pointer; font: inherit; color: var(--ink); text-decoration: underline; text-decoration-color: var(--hollow); text-underline-offset: calc(3px * var(--z)); }
+.demo-ctl button[aria-pressed="true"] { font-weight: 600; text-decoration: none; cursor: default; }
+.demo-read { font-size: calc(18px * var(--z)); }
+.demo-take, .demo-cap { color: var(--soft); font-size: calc(16px * var(--z)); }
+.demo-acts { display: flex; flex-wrap: wrap; gap: calc(10px * var(--z)) calc(16px * var(--z)); align-items: center; }
+.demo-acts .linkish { color: var(--soft); }
+.link-lab { font-size: 15px; fill: var(--soft); }
+.link-tick { font-size: 12px; fill: var(--soft); paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
+.link-lab, .link-n { paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
+.link-n { font-size: 22px; fill: var(--ink); font-weight: 600; }
+.toy-vis canvas { position: absolute; left: 12.5%; top: 12.5%; width: 75%; height: 75%; border-radius: 50%; }
+.toy-vis #toy-ghost, .toy-vis #toy-wrongarcs { pointer-events: none; }
+.toy-s { cursor: pointer; outline: none; }
+.toy-s:hover .dot, .toy-s:focus-visible .dot { stroke-width: 2.6; }
+.toy-s:focus-visible .dot { stroke: var(--verm); }
+#demo-toy:not(.touched) .toy-s:not(.on) .dot { animation: toy-pulse 2.4s ease-in-out infinite; }
+@keyframes toy-pulse { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { #demo-toy .toy-s .dot { animation: none !important; } }
+.toy-tag { position: absolute; left: 0; top: 0; font-size: calc(13px * var(--z)); color: var(--soft); letter-spacing: 0.02em; }
+@media (max-width: 760px) {
+  .demo { grid-template-columns: minmax(0, 1fr); gap: calc(14px * var(--z)); }
+  .demo-vis { max-width: 400px; margin: 0 auto; }
+}
+/* below the first screen: one grid as wide as the first screen. Left column for reading (560), right column for its figure. */
+.why-row { max-width: calc(1360px * var(--z)); margin: 0 auto; padding: 0 var(--left); }
+.why-text p { margin: 0 0 1em; text-wrap: pretty; }
+.why-end { margin-top: calc(10px * var(--z)); }
+@media (max-width: 1100px) { .why-text { max-width: calc(680px * var(--z)); } }
+@media (min-width: 1101px) {
+  .why-row { display: grid; grid-template-columns: minmax(0, calc(560px * var(--z))) minmax(0, 1fr); gap: calc(64px * var(--z)); align-items: start; margin-top: calc(14px * var(--z)); }
+  .why-row .demo { display: block; max-width: none; margin: 0; padding: 0; }
+  .why-row .demo-vis { width: calc(400px * var(--z)); max-width: 100%; }
+  .why-row .demo-text { margin-top: calc(14px * var(--z)); max-width: calc(560px * var(--z)); }
+  .compare, .lands, .stage { max-width: calc(1360px * var(--z)); }
+  .compare { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(32px * var(--z)); }
+  .lands { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(40px * var(--z)); }
+  .stage { grid-template-columns: minmax(0, calc(560px * var(--z))) minmax(0, 1fr); gap: calc(64px * var(--z)); }
+  .stage .rv-fig { max-width: calc(480px * var(--z)); }
+  .stage .rv-text { max-width: calc(560px * var(--z)); }
+  .article.ends { display: grid; grid-template-columns: minmax(0, calc(560px * var(--z))) minmax(0, 1fr); gap: calc(64px * var(--z)); align-items: start; }
+  .article.ends .about-col > * { max-width: calc(560px * var(--z)); }
+}

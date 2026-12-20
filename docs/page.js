@@ -293,10 +293,10 @@
       if (silentSet()) S.off = null; else S.off = S.dom.domain === "pat" ? "4-4" : String(0b11100);
       paintHero(false); };
     J.textContent = "";
-    J.append(link("#compare-h", t("jump.compare"))(), link("#revoke-h", t("jump.revoke"))()); J.lastChild.id = "to-revoke";
+    J.append(link("#why-h", t("why.jump"))(), link("#compare-h", t("jump.compare"))(), link("#revoke-h", t("jump.revoke"))()); J.lastChild.id = "to-revoke";
     A.appendChild(J);
     const J2 = $("jump2"); J2.textContent = "";                         // the same two ways down, in the left column on wide screens
-    J2.append(link("#compare-h", t("jump.compare"))(), link("#revoke-h", t("jump.revoke"))());
+    J2.append(link("#why-h", t("why.jump"))(), link("#compare-h", t("jump.compare"))(), link("#revoke-h", t("jump.revoke"))());
     J2.lastChild.onclick = (ev) => $("to-revoke").onclick(ev);
     const T = $("tools"); T.textContent = "";
     const py = document.createElement("button"); py.className = "linkish py"; py.id = "py-hero"; py.textContent = t("py.copy");
@@ -683,7 +683,7 @@
       b.setAttribute("aria-pressed", String(code === lang));
       b.onclick = () => { if (code === lang) return; lang = code; store.set(code); relabel(); }; LG.appendChild(b); });
   }
-  function relabel() { const q = S.t, was = S.playing; stop(); staticText(); buildAll(); S.t = q; paintHero(false); if (was) play(); writeURL(); }
+  function relabel() { const q = S.t, was = S.playing; stop(); staticText(); buildAll(); if (typeof whyBuild === "function") whyBuild(); S.t = q; paintHero(false); if (was) play(); writeURL(); }
   staticText();
 
   // Every text that changes while the session plays gets the height of its longest version, so nothing below it moves.
@@ -701,6 +701,8 @@
     const hover = [0, S.dom.nodes - 1].flatMap((j) => ["", "silent."].map((q) => esc(t(`hover.${q}${S.dom.domain}`, { j: j + 1 }))));
     const live = [th("live.read", { a: S.dom.nodes * 8, n: S.dom.nodes * 8, o: 0, dot: DOT, ring: RING }), th("live.read", { a: 8, n: S.dom.nodes * 8, o: S.dom.nodes * 8 - 8, dot: DOT, ring: RING })];
     lockHeight($("ring-cap"), hero.map((x) => x.cap).concat(live));
+    lockHeight($("verdict"), hero.map((x) => x.verdict));                 // the tallest verdict of the replay and the silenced sensors:
+    $("verdict")._playH = parseFloat($("verdict").style.minHeight) || 0;    // what the first screen must hold
     lockHeight($("verdict"), hero.map((x) => x.verdict).concat(hover, [esc(t(`live.hint.${S.dom.domain}`))]));
     const cmp = moments.map(compareTexts);
     ["intro", "canvas", "batch", "subset"].forEach((key) => lockHeight($(key === "intro" ? "cmp-intro" : `cmp-${key}-cap`), cmp.map((x) => x[key])));
@@ -709,26 +711,64 @@
     if (notes.length) { const keep = S.step; const htmls = notes.map((i) => { S.step = i; renderRevoke(); return $("rv-note").innerHTML; }); S.step = keep; renderRevoke(); lockHeight($("rv-note"), htmls); }
     paintHero(false);                                                    // redraw the texts with line breaks taken in the final font
   }
-  let reserveTimer = null;
-  const reserveSoon = () => { clearTimeout(reserveTimer); reserveTimer = setTimeout(reserveHeights, 120); };
-  window.addEventListener("resize", reserveSoon);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(reserveHeights);
-  function layoutTruth() {
-    const side = document.querySelector(".panels .side");
+  // ---------------- the first screen on a desktop: title column | ring with the time control under it | truth with the reading under it.
+  // The whole page scales with --z so that this first screen fits the window the browser actually shows (its height and width).
+  const DESK = matchMedia("(min-width: 1101px)");
+  function placeTexts(mode) {                                            // desktop: the verdict sits under the truth, and the reading too when there is room
+    const side = document.querySelector(".panels .side"), below = document.querySelector(".hero .below"), cap = $("ring-cap"), vd = $("verdict");
+    if (mode === "side") side.append(cap, vd);
+    else if (mode === "split") { below.prepend(cap); side.append(vd); }
+    else below.prepend(cap, vd);
+  }
+  function layoutTruth() {                                               // the truth has the size of the reconstruction and lines up with it
+    const side = document.querySelector(".panels .side"), truth = $("truth");
     if (!side || getComputedStyle(side).display === "none") return;
-    // Both columns share the available width. Changing the truth width also resizes the reconstruction.
-    const panels = side.parentElement, main = panels.querySelector(".main"), g = hero.g;
-    const available = panels.getBoundingClientRect().width - parseFloat(getComputedStyle(panels).columnGap);
-    const width = Math.min(parseFloat(getComputedStyle(main).flexBasis), available / (1 + g.img[2] / g.W));
-    side.style.width = `${width * g.img[2] / g.W}px`;
-    side.style.marginTop = `${width * g.img[1] / g.H}px`;
+    const ib = $("img").getBoundingClientRect(), bb = document.querySelector(".hero .ringbox").getBoundingClientRect();
+    const size = TRUTH_LEVEL ? ib.width : Math.min(ib.width, 0.8 * side.clientWidth);   // low windows: a little smaller than the reconstruction
+    truth.style.width = `${size}px`; truth.style.height = `${size}px`;
+    side.style.marginTop = TRUTH_LEVEL ? `${ib.top - bb.top}px` : "0px";     // level with the reconstruction, or (low windows) with the ring
   }
-  function fitScale() {                                                  // wide screens: scale the whole page with the smaller of width and height
-    const z = innerWidth <= 1100 ? 1 : Math.max(1, Math.min(innerWidth / 1440, innerHeight / 900, 1.8));
-    document.documentElement.style.setProperty("--z", z.toFixed(3));
+  let TRUTH_LEVEL = true;
+  const setZ = (z) => document.documentElement.style.setProperty("--z", z.toFixed(3));
+  function firstScreenBottom() {                                         // lowest point of what must be seen without scrolling
+    const v = $("verdict"), vb = v.getBoundingClientRect().top + scrollY + (v._playH || v.getBoundingClientRect().height);
+    return Math.max(vb, ...["#ring", "#acts", "#ring-cap"].map((q) => $(q.slice(1)).getBoundingClientRect().bottom + scrollY));
   }
-  fitScale();
-  window.addEventListener("resize", () => { fitScale(); layoutTruth(); });
+  function settle() {                                                   // the largest z (0.8 to 1.8) at which the first screen fits the window
+    const cap = Math.min(Math.max(1, innerWidth / 1440), 1.8);
+    const fit = (z) => { setZ(z); layoutTruth(); reserveHeights(); layoutTruth(); return firstScreenBottom() + 18 * z; };
+    let z = cap;
+    for (let i = 0; i < 5; i++) {                                        // the layout is not exactly proportional to z: settle in a few steps
+      const next = Math.max(0.8, Math.min(z * innerHeight / fit(z), cap));
+      if (Math.abs(next - z) < 0.004) break;
+      z = next;
+    }
+    let need = fit(z);
+    while (z > 0.8 && need > innerHeight) { z = Math.max(0.8, z - 0.02); need = fit(z); }   // and never end just too tall
+    return { z, ok: need <= innerHeight, cap };
+  }
+  function fitTitle() {                                                  // the longest word of the title stays on one line
+    const h = document.querySelector(".hero h1"); h.style.fontSize = "";
+    if (!DESK.matches) return;
+    let f = parseFloat(getComputedStyle(h).fontSize);
+    while (h.scrollWidth > h.clientWidth + 0.5 && f > 20) { f -= 1; h.style.fontSize = `${f}px`; }
+  }
+  function relayout() {
+    if (!DESK.matches) { TRUTH_LEVEL = true; placeTexts(null); setZ(1); layoutTruth(); reserveHeights(); return; }
+    // in order of preference: everything under the truth; the reading back under the ring; the truth raised to the top of the ring
+    const ways = [["side", true], ["split", true], ["side", false]], tried = [];
+    for (const [mode, level] of ways) {
+      TRUTH_LEVEL = level; placeTexts(mode); const r = settle(); tried.push([mode, level, r]);
+      if (r.ok && r.z >= r.cap - 0.004) return;
+    }
+    let best = tried[0];
+    for (const x of tried.slice(1)) if ((x[2].ok && !best[2].ok) || (x[2].ok === best[2].ok && x[2].z > best[2].z + 0.01)) best = x;
+    TRUTH_LEVEL = best[1]; placeTexts(best[0]); settle();
+  }
+  const relayoutAll = () => { relayout(); fitTitle(); };
+  let relayoutTimer = null;
+  window.addEventListener("resize", () => { clearTimeout(relayoutTimer); relayoutTimer = setTimeout(relayoutAll, 120); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayoutAll);
   function setGhosts() {
     const r = race(), total = S.dom.nodes * 8, p = r.models.canvas.psnr, full = p[p.length - 1];
     const widest = (xs) => xs.map(zeros).reduce((m, x) => (x.length > m.length ? x : m), "");
@@ -737,7 +777,7 @@
     GHOST.db = widest([...p, ...r.models.batch.psnr, ...r.models.subset.psnr, ...S.sample.free.psnr].map(db));
     GHOST.gain = widest(p.map((x) => signed(full - x)));
   }
-  function buildAll() { setGhosts(); if (L.domain && L.domain !== S.dom.domain) stopLive(); domains(); buildHero(); renderRevoke(); status(""); footprint(null); liveBox(); if (isLive()) { paintLive(); send(); } layoutTruth(); reserveHeights(); }
+  function buildAll() { setGhosts(); if (L.domain && L.domain !== S.dom.domain) stopLive(); domains(); buildHero(); renderRevoke(); status(""); footprint(null); liveBox(); if (isLive()) { paintLive(); send(); } relayoutAll(); }
   const restored = readURL();
   buildAll();
   if (!restored) {                                                    // once: packets fall in, a pause at 4.1 s, then the rest
@@ -746,6 +786,144 @@
     Promise.all([dec(race().models.canvas.sprite), dec(S.sample.gt)])
       .then(() => setTimeout(() => { if (!touched) play(4096, () => setTimeout(() => { if (!touched) play(); }, 1800)); }, 250));
   }
+  // ---------------- "Why a sum?": two small sketches drawn from toy.js (no model, no data files)
+  const T = window.AnytimeToy, REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fmtN = (n) => n.toLocaleString("en-US");
+  const W = { n: 16, anim: null, seen: false, toy: null, busy: false, note: null };
+  // The slowest link. Sensors keep their place as the array grows: sensor j sits at the bit-reversed fraction of the turn.
+  const vdc = (j) => { let x = 0, f = 0.5; while (j) { if (j & 1) x += f; j >>= 1; f /= 2; } return x; };
+  const LINK = { c: 200, r0: 44, r1: 178, tMax: 110000 };
+  const rOf = (ms) => LINK.r0 + (LINK.r1 - LINK.r0) * Math.min(ms, LINK.tMax) / LINK.tMax;
+  function linkText(n) {
+    const ch = T.channel(n);
+    return String(th("why.link.read", { n: fmtN(n), t8: sec(ch.eighthMs), tlast: sec(ch.fullMs), med: sec(T.medians[n].fullMs) })).replace(/(\d) s\b/g, "$1\u00a0s");   // a time keeps its unit
+  }
+  function linkDraw(n, tm) {                                             // the session up to time tm (ms); Infinity = all of it
+    const svg = $("link-svg"), ch = T.channel(n), { c } = LINK; svg.textContent = "";
+    [30000, 60000, 90000].forEach((ms) => {                              // faint rings every 30 s, labelled at the top
+      el("circle", { cx: c, cy: c, r: rOf(ms), fill: "none", stroke: "#eeeeee", "stroke-width": 1 }, svg);
+    });
+    el("circle", { cx: c, cy: c, r: LINK.r0, fill: "none", stroke: "#dddddd", "stroke-width": 1 }, svg);
+    const dotR = n <= 16 ? 2.3 : n <= 64 ? 1.4 : 0, sw = n >= 1024 ? 0.5 : n >= 256 ? 0.8 : n >= 64 ? 1 : 1.2;
+    const g = el("g", { "stroke-linecap": "round" }, svg);
+    for (let j = 0; j < n; j++) {                                        // each sensor: a spoke out to its last packet so far, a dot per packet
+      const a = 2 * Math.PI * vdc(j) - Math.PI / 2, x = Math.cos(a), y = Math.sin(a), done = tm >= ch.last[j], e = rOf(Math.min(tm, ch.last[j]));
+      el("line", { x1: c + LINK.r0 * x, y1: c + LINK.r0 * y, x2: c + e * x, y2: c + e * y, stroke: done ? INK : HOLLOW, "stroke-width": sw }, g);
+      if (dotR) for (let s2 = 0; s2 < 8; s2++) { const ms = ch.times[8 * j + s2]; if (ms > tm) break;
+        el("circle", { cx: c + rOf(ms) * x, cy: c + rOf(ms) * y, r: dotR, fill: INK }, g); }
+    }
+    [30000, 60000, 90000].forEach((ms) => { const q = rOf(ms) * Math.SQRT1_2;    // ring labels, above the spokes, on the upper right
+      const lab = el("text", { x: c + q + 3, y: c - q - 3, class: "link-tick" }, svg); lab.textContent = `${ms / 1000} s`; });
+    if (tm >= ch.eighthMs) el("circle", { cx: c, cy: c, r: rOf(ch.eighthMs), fill: "none", stroke: INK, "stroke-width": 1, "stroke-dasharray": "3 3" }, svg);
+    if (tm >= ch.fullMs) el("circle", { cx: c, cy: c, r: rOf(ch.fullMs), fill: "none", stroke: INK, "stroke-width": 1.2 }, svg);
+    else if (Number.isFinite(tm)) el("circle", { cx: c, cy: c, r: rOf(tm), fill: "none", stroke: HOLLOW, "stroke-width": 1 }, svg);
+    const mid = el("text", { x: c, y: c + 7, "text-anchor": "middle", class: "link-n" }, svg); mid.textContent = fmtN(n);
+    // legend under the ring: the two moments that matter
+    const ly = 2 * c - 4, item = (x, dash, key, ms, on) => {
+      el("line", { x1: x, y1: ly - 5, x2: x + 22, y2: ly - 5, stroke: on ? INK : "#dddddd", "stroke-width": 1.2, "stroke-dasharray": dash }, svg);
+      const tx = el("text", { x: x + 28, y: ly, class: "link-lab" }, svg); tx.textContent = `${t(key)} ${on ? sec(ms) : "–"} s`; };
+    item(c - 168, "3 3", "why.link.l8", ch.eighthMs, tm >= ch.eighthMs);
+    item(c + 14, "", "why.link.last", ch.fullMs, tm >= ch.fullMs);
+  }
+  function linkPlay(n) {
+    W.n = n; cancelAnimationFrame(W.anim);
+    linkSizes();
+    const ch = T.channel(n), dur = 2400, t0 = performance.now();
+    $("link-read").innerHTML = String(linkText(n));
+    if (REDUCED) { linkDraw(n, Infinity); return; }
+    const step = (now) => { const f = Math.min(1, (now - t0) / dur), tm = ch.fullMs * (1 - Math.pow(1 - f, 2));
+      linkDraw(n, f >= 1 ? Infinity : tm); if (f < 1) W.anim = requestAnimationFrame(step); };
+    W.anim = requestAnimationFrame(step);
+  }
+  function linkSizes() {
+    const p = $("link-sizes"); p.textContent = "";
+    const lab = document.createElement("span"); lab.textContent = `${t("why.link.size")} `; p.appendChild(lab);
+    [16, 64, 256, 1024].forEach((n, i) => {
+      if (i) p.appendChild(document.createTextNode(" \u00b7 "));
+      const b = document.createElement("button"); b.textContent = fmtN(n); b.setAttribute("aria-pressed", String(n === W.n));
+      b.onclick = () => linkPlay(n); p.appendChild(b);
+    });
+  }
+  // One reading at a time: sensors on a ring around a toy grid; each packet adds arcs through three point sources.
+  const TOY = { c: 200, rd: 150 };                                     // disk radius in viewBox units (the canvas is inscribed in it)
+  const toyXY = (j, extra) => { const [x, y] = T.sensors[j]; const r = TOY.rd + extra; return [TOY.c + r * x, TOY.c + r * y]; };
+  function toyPaint(canvas, state, alpha) {
+    const ctx = canvas.getContext("2d"), px = T.pixels(state), img = ctx.createImageData(T.size, T.size);
+    for (let i = 0; i < px.length; i++) { const v = px[i]; img.data[4 * i] = img.data[4 * i + 1] = img.data[4 * i + 2] = v; img.data[4 * i + 3] = alpha == null ? 255 : (255 - v) * alpha; }
+    ctx.putImageData(img, 0, 0);
+  }
+  const orderText = (order) => order.map((j) => (j === T.wrong ? t("why.toy.wrong") : String(j + 1))).join(", ");
+  function toyRead(state, note) {
+    if (note) return note;
+    const k = state.order.length;
+    return k === 0 ? esc(t("why.toy.r0")) : k === 1 ? esc(t("why.toy.r1")) : esc(t("why.toy.r2", { k, order: orderText(state.order) }));
+  }
+  function toyTint(canvas, state) {                                     // the wrong packet's own arcs, in light vermilion over the sum
+    const ctx = canvas.getContext("2d"); ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!state.order.includes(T.wrong)) return;
+    const px = T.pixels(T.add(T.empty(), T.wrong)), img = ctx.createImageData(T.size, T.size);
+    for (let i = 0; i < px.length; i++) { img.data[4 * i] = 0xb8; img.data[4 * i + 1] = 0x43; img.data[4 * i + 2] = 0x1a; img.data[4 * i + 3] = Math.round(0.8 * (255 - px[i])); }
+    ctx.putImageData(img, 0, 0);
+  }
+  function toyDraw() {
+    const st = W.toy, svg = $("toy-svg"); svg.textContent = "";
+    toyPaint($("toy-canvas"), st); toyTint($("toy-wrongarcs"), st);
+    el("circle", { cx: TOY.c, cy: TOY.c, r: TOY.rd, fill: "none", stroke: INK, "stroke-width": 1 }, svg);
+    T.sensors.forEach((_, j) => {
+      const on = st.order.includes(j), [x, y] = toyXY(j, 16), g = el("g", { class: `toy-s${on ? " on" : ""}`, role: "button", tabindex: 0, "aria-pressed": String(on), "aria-label": t("why.toy.a11y", { j: j + 1 }) }, svg);
+      el("circle", { cx: x, cy: y, r: 22, fill: "transparent", stroke: "none" }, g);                 // the finger-sized target
+      el("circle", { cx: x, cy: y, r: 7, class: "dot", fill: on ? INK : PAPER, stroke: INK, "stroke-width": 1.4 }, g);
+      const go = () => { if (W.busy) return; document.getElementById("demo-toy").classList.add("touched"); W.toy = T.toggle(W.toy, j); W.note = null; ghost(null); toyDraw(); };
+      g.addEventListener("click", go); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+      g.addEventListener("pointerenter", () => { if (!W.busy && !W.toy.order.includes(j)) ghost(j); }); g.addEventListener("pointerleave", () => ghost(null));
+    });
+    if (st.order.includes(T.wrong)) { const [x, y] = toyXY(0, 40); el("circle", { cx: x, cy: y, r: 7, fill: "none", stroke: VERM, "stroke-width": 1.6, "stroke-dasharray": "3 2" }, svg); }
+    put($("toy-read"), toyRead(st, W.note));
+    toyActs();
+  }
+  function ghost(j) {                                                    // hovering a silent sensor previews its arcs
+    const cv = $("toy-ghost"); const ctx = cv.getContext("2d"); ctx.clearRect(0, 0, cv.width, cv.height);
+    if (j == null) return; toyPaint(cv, T.add(T.empty(), j), 0.28);
+  }
+  function toyActs() {
+    const p = $("toy-acts"), st = W.toy, hasWrong = st.order.includes(T.wrong); p.textContent = "";
+    const btn = (key, fn, off) => { const b = document.createElement("button"); b.className = "toggle"; b.textContent = t(key); b.disabled = !!off || W.busy; b.onclick = fn; p.appendChild(b); return b; };
+    btn("why.toy.shuf.btn", toyShuffle, st.order.length < 2);
+    btn(hasWrong ? "why.toy.bad.rm" : "why.toy.bad.add", () => {
+      if (hasWrong) { W.toy = T.remove(W.toy, T.wrong); const ref = T.build(W.toy.order); W.note = esc(t("why.toy.bad.off", { d: T.difference(W.toy, ref) })); }
+      else { W.toy = T.add(W.toy, T.wrong); W.note = esc(t("why.toy.bad.on")); }
+      toyDraw();
+    });
+    const r = document.createElement("button"); r.className = "linkish"; r.textContent = t("why.toy.reset"); r.disabled = W.busy;
+    r.onclick = () => { W.toy = T.empty(); W.note = null; toyDraw(); }; p.appendChild(r);
+  }
+  function toyShuffle() {                                                // the same packets again, one by one in another order
+    const target = W.toy, order = T.shuffled(target.order, (Date.now() & 0xffff) | 1);
+    W.busy = true; W.toy = T.empty(); W.note = null; let i = 0;
+    const next = () => {
+      if (i < order.length) { W.toy = T.add(W.toy, order[i++]); toyDraw(); setTimeout(next, REDUCED ? 0 : 110); return; }
+      W.busy = false; W.note = esc(t("why.toy.shuf", { k: order.length, d: T.difference(target, W.toy) })); toyDraw();
+    };
+    next();
+  }
+  function whyReserve() {                                                // the texts of both sketches keep the height of their longest version
+    lockHeight($("link-read"), [16, 64, 256, 1024].map(linkText));
+    const all = T.build([...Array(16).keys(), T.wrong]), notes = [toyRead(T.empty()), toyRead(T.add(T.empty(), 0)), toyRead(all),
+      esc(t("why.toy.shuf", { k: 17, d: 0 })), esc(t("why.toy.bad.on")), esc(t("why.toy.bad.off", { d: 0 }))];
+    lockHeight($("toy-read"), notes);
+  }
+  function whyBuild() {
+    if (!T) return;
+    if (!W.toy) W.toy = T.build(T.example.slice(0, 2));                // two readings: the crossings are still ambiguous
+    linkSizes(); linkDraw(W.n, Infinity); $("link-read").innerHTML = String(linkText(W.n));
+    toyDraw(); whyReserve();
+  }
+  whyBuild();
+  if ("IntersectionObserver" in window) {                               // the first sketch plays once when it comes into view
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && !W.seen) { W.seen = true; linkPlay(W.n); io.disconnect(); } }, { threshold: 0.5 });
+    io.observe($("link-svg"));
+  }
+  window.addEventListener("resize", () => setTimeout(whyReserve, 150));
   initLive();
   document.body.dataset.ready = "1";
 })();

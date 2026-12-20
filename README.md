@@ -10,27 +10,49 @@ Yuchen Yuan, Hanhan Wu and Lei Yang, George Mason University. To appear at AAAI 
 
 <img src="docs/media/ring_pat.gif" width="100%" alt="One photoacoustic session on a simulated acoustic channel. Sixteen sensors around the image send eight packets each; filled dots are packets that have arrived. At 4.1 seconds, with 23 of 128 packets received, the image scores 31.1 dB; waiting 62.3 seconds more for the rest changes the score by 0.5 dB, and a decoder that needs every packet shows nothing until then.">
 
-Sensors send their measurements to a fusion center as packets over slow links that drop some of them. We map each packet on its own to a contribution on a small canvas laid out like the image, and keep the sum of the contributions that have arrived. Because no contribution depends on any other packet, the sum can be rendered into an image after any packet, in any arrival order. A packet found to be wrong is removed by subtracting its contribution, and the fusion state keeps the same size however many sensors report.
+Sensors around a target, or along the surface above it, send their measurements back as packets over slow, lossy links.
 
-This repository contains the fusion model (from the sensors' latents to the image), its released weights, the latents of ten test samples, and the interactive page. The per-sensor encoders will be released separately, and training code is not included.
+A normal decoder waits for the last packet, so the whole array waits on its slowest link, and running it early puts structure in the wrong places.
 
-## Why not wait for all packets
-
-A learned reconstruction model normally sees the complete measurement, so over a lossy network it waits for the slowest link. On a simulated underwater acoustic channel with the parameters of deployed modems, the median wait for the last packet grows from 66 s to 106 s as the array grows from 16 to 1,024 sensors, while the first eighth of the packets arrives in a median of 4.1 s at every array size. Running the same model on that first eighth does not give a blurred version of the image: a model trained on complete data returns structure in the wrong places.
+On a simulated underwater acoustic channel, the first eighth of the packets arrives in a median of 4.1 s at every array size, while the median wait for the last packet grows from 66 s to 106 s as the array grows from 16 to 1,024 sensors.
 
 <img src="docs/media/wait_vs_nodes_paper.png" width="560" alt="Median time until every packet has arrived grows from 66 to 106 seconds as the array grows from 16 to 1,024 sensors, while the first eighth arrives after 4.1 seconds at every size.">
 
-## How it works
+What you want is an image from whatever has arrived, one that improves with every packet, at a per-packet cost that does not grow with the number of sensors.
 
-Each sensor encodes its own measurement into a 512-dimensional latent and sends it as 8 packets of 64 dimensions. A shared network φ reads one packet together with its sensor position and slot (slice) index and returns a content map μ and a positive weight map λ, each with 256 channels on a fixed grid (8 × 8 for photoacoustic tomography, 7 × 7 for seismic imaging). For the set A of packets received so far,
+Our model gives every packet the same job: map it, on its own, to a weighted patch on a small grid laid out like the image, add the patch to a running sum, and render from that sum whenever you like.
 
-$$H_A = H_0 + \sum_{(j,s)\in A} \lambda_{j,s}\,\mu_{j,s}, \qquad P_A = P_0 + \sum_{(j,s)\in A} \lambda_{j,s}, \qquad \hat{x}_A = \rho\left(H_A / P_A,\; P_A\right),$$
+Because the fusion is a sum, the same packets give the same canvas in any order, the fusion state keeps a fixed size, and a packet flagged as wrong comes back out with one subtraction.
 
-and a shared renderer ρ turns the two canvases into an image whenever one is requested (for seismic imaging, ρ also reads a 3 × 7 × 7 map of which grid cells the received packets cover). Absorbing a packet is one evaluation of φ and one addition; revoking it is one subtraction. Neither φ nor ρ has parameters that depend on the number of sensors.
+<img src="docs/media/toy.png" width="560" alt="Toy back-projection of three point sources. One reading draws arcs, two leave several possible intersections, and eight bring out three spots.">
 
-<img src="docs/media/architecture.png" width="100%" alt="Per-sensor encoders produce 8 slices of 64 dimensions; a shared network φ maps each slice, with its sensor and slot, to a weighted content map λμ on an 8 by 8 grid; the products are summed into H and the weights into P, which a shared renderer ρ turns into a 256 by 256 image after any packet.">
+*Toy illustration at 1, 2 and 8 packets: hand-made back-projection arcs for three point sources. The trained model learns each packet's pattern and weight from data. [Click sensors and shuffle the order on the interactive page](https://theyuchen.github.io/anytime-canvas/#why).*
 
-The code starts from the sensors' latents. [`examples/`](examples) holds the latents of the ten test samples shown in the interactive demo, and the fusion weights `anytime-canvas-pat.pt` and `anytime-canvas-fwi.pt` are attached to the [v1.0 release](https://github.com/TheYuchen/anytime-canvas/releases/tag/v1.0), with checksums in [`docs/checkpoints.md`](docs/checkpoints.md#weights).
+Training is what teaches the network where each patch lands and how to make a good image from an early sum.
+
+So you can hand over a reconstruction as soon as the image settles, and keep refining it as late packets arrive.
+
+This repo has the fusion model (from sensor latents to reconstructed images), the released weights, latents for ten test samples, and the interactive demo page. Per-sensor encoders will be released separately, and training code is not included.
+
+## Try it in your browser
+
+Open the [interactive demo](https://theyuchen.github.io/anytime-canvas/) to step through pre-rendered sessions on six photoacoustic and four seismic test samples. Scrub through time, click sensors or receiver groups to silence them, compare two attention baselines on the exact same packets, watch where each packet lands on the grid, and remove a wrong packet.
+
+Every state on the page has its own shareable link, and "Copy as Python" gives you the few lines needed to reproduce the image on screen with our released weights and the latents in [`examples/`](examples). On the hosted page, you can also download the canvas model and run it right in your browser to switch any single packet on or off. Nothing leaves your computer. Want to open the replay locally? Run `python -m http.server` inside `docs/` and visit `localhost:8000`.
+
+## Install and quickstart
+
+```bash
+pip install -e .                    # NumPy and matplotlib only
+python scripts/verify_algebra.py    # order independence and exact revocation, on random payloads
+python -m anytime.reference         # tables and curves from reference/
+
+pip install -e ".[inference]"       # adds PyTorch for the canvas models
+```
+
+The code starts from the sensors' latents. [`examples/`](examples) holds the latents for the ten test samples from the interactive demo, and the fusion weights `anytime-canvas-pat.pt` and `anytime-canvas-fwi.pt` are attached to the [v1.0 release](https://github.com/TheYuchen/anytime-canvas/releases/tag/v1.0), with checksums in [`docs/checkpoints.md`](docs/checkpoints.md#weights).
+
+Here is how to absorb packets as they arrive, render at any point, and revoke a packet later:
 
 ```python
 import numpy as np, torch
@@ -52,19 +74,39 @@ stream.revoke(4, 7)                           # subtracts the contribution store
 image = model.decode(z, arrivals=[[0, 1], [], [3]] + [[]] * 13)
 ```
 
-## Removing a wrong packet
+For full details on weights, data preparation, and the evaluation protocol, see [`docs/checkpoints.md`](docs/checkpoints.md), [`docs/data.md`](docs/data.md), and [`docs/evaluation.md`](docs/evaluation.md).
+
+## How the canvas works
+
+Each sensor encodes its own measurement into a 512-dimensional latent and splits it into 8 packets of 64 dimensions. When a packet arrives, a shared network φ reads that packet along with its sensor position and slot (slice) index. It outputs two 256-channel maps on a fixed grid (8 × 8 for photoacoustic tomography, 7 × 7 for seismic imaging): a content map μ and a positive weight map λ that says how sure it is.
+
+For the set A of packets received so far, the canvas simply adds them up:
+
+$$H_A = H_0 + \sum_{(j,s)\in A} \lambda_{j,s}\,\mu_{j,s}, \qquad P_A = P_0 + \sum_{(j,s)\in A} \lambda_{j,s}, \qquad \hat{x}_A = \rho\left(H_A / P_A,\; P_A\right),$$
+
+Whenever you want an image, a shared renderer ρ turns those two canvases into a reconstruction. (For seismic imaging, ρ also reads a 3 × 7 × 7 map of which grid cells the received packets cover.)
+
+Because the update is plain addition, absorbing a packet takes one evaluation of φ and one addition. Revoking a packet takes one subtraction. Neither φ nor ρ has parameters that depend on the number of sensors.
+
+<img src="docs/media/architecture.png" width="100%" alt="Per-sensor encoders produce 8 slices of 64 dimensions; a shared network φ maps each slice, with its sensor and slot, to a weighted content map λμ on an 8 by 8 grid; the products are summed into H and the weights into P, which a shared renderer ρ turns into a 256 by 256 image after any packet.">
+
+Training code is not part of this release, though the training setup is simple: every step supervises the full arrival set along with two partial sets, drawn either as per-sensor prefixes or as independent packet loss with a keep probability between 0.3 and 0.8 (paper, Section 4).
+
+## What if a wrong packet slips in?
 
 <img src="docs/media/revoke_paper.gif" width="100%" alt="Packet 42 of a photoacoustic session carries another sample's payload and a false line appears above the real one (24.3 dB); it stays while eight more packets arrive (24.5 dB); one subtraction removes it (31.5 dB), and the right packet is then sent again.">
 
-Packet 42 carries the payload of a different test sample for the same sensor and slot, and a false structure appears where the real image is empty. Its contribution stays in the sum while eight more packets arrive, since nothing else in the state depends on it. Subtracting the stored contribution recovers the image produced by the remaining packets alone, up to a maximum pixel difference of 2.3 × 10⁻⁶ on a [0, 1] scale; the right packet is then retransmitted and the session ends with the same result as a clean one.
+Suppose packet 42 arrives with the payload of a different test sample for the same sensor and slot. A false structure shows up where the real image is empty. While eight more packets arrive, that bad contribution sits in the sum untouched, because nothing else in the canvas state depends on it.
+
+Subtracting the stored contribution pulls it back out. What remains recovers the image produced by the other packets alone, up to a maximum pixel difference of 2.3 × 10⁻⁶ on a [0, 1] scale. The right packet is then retransmitted, and the session finishes with the same result as a clean run.
 
 ## Results
 
-With one packet from every sensor (an eighth of the data), the canvas on photoacoustic tomography scores 30.9 dB on the test set, above both attention baselines given every packet (29.7 and 29.0 dB). On seismic imaging at the same arrival it scores 27.4 dB, where attention trained on complete data scores 16.8 dB. These one-eighth scores come from the arrival curves in the paper, which `python -m anytime.reference` rebuilds; the table below covers all packets and 50% loss.
+How much image do you get from just one packet per sensor (an eighth of the data)? On photoacoustic tomography, the canvas already scores 30.9 dB on the test set, above both attention baselines even when they receive every packet (29.7 and 29.0 dB). On seismic imaging at that same eighth, the canvas scores 27.4 dB, where attention trained on complete data scores 16.8 dB. Those one-eighth scores come from the arrival curves in the paper (rebuilt by `python -m anytime.reference`); the table below covers all packets and 50% loss.
 
 <img src="docs/media/ring_fwi.gif" width="100%" alt="One seismic session on the same simulated channel. Five receiver groups above the velocity section send eight packets each. At 4.1 seconds, with 4 of 40 packets received, the image scores 27.5 dB; the last packet arrives at 66.4 seconds.">
 
-PSNR (dB) on the full test splits, 6,000 seismic (OpenFWI CurveVel-A) and 5,000 photoacoustic (OADAT, simulated cylinders) samples. Loss rows drop each packet independently. The two attention baselines fuse all received packets jointly; one is trained on complete data, the other on the same partial arrivals as the canvas.
+PSNR (dB) on the full test splits: 6,000 seismic samples (OpenFWI CurveVel-A) and 5,000 photoacoustic samples (OADAT, simulated cylinders). Loss rows drop each packet independently. Both attention baselines fuse all received packets jointly; one is trained on complete data, and the other on the same partial arrivals as the canvas.
 
 | | | Attention, complete data | Attention, partial arrivals | Canvas |
 |---|---|---:|---:|---:|
@@ -75,23 +117,7 @@ PSNR (dB) on the full test splits, 6,000 seismic (OpenFWI CurveVel-A) and 5,000 
 | Fusion state size, N sensors | | ∝ N | ∝ N | constant |
 | O(1) revoke | | no | no | yes |
 
-The canvas state (H_A, P_A) has a fixed size; to revoke packets by address, the implementation also keeps each active packet's contribution, which grows with the number of packets received. Ablations, structured outages, measurement noise, and the stopping rule are in the paper. `python -m anytime.reference` rebuilds both result tables and the arrival curves from the scores in [`reference/`](reference).
-
-## Try it
-
-The [interactive demo](https://theyuchen.github.io/anytime-canvas/) replays pre-rendered sessions on six photoacoustic and four seismic test samples: move through a session in time, silence some sensors or receiver groups, compare the attention decoders on the same packets, watch where each packet lands on the canvas, and remove a wrong packet. Every replay state has its own link, and "Copy as Python" gives the few lines that reproduce the image on screen with the released weights and the latents in [`examples/`](examples). On the hosted page, a button downloads the canvas model and runs it in your browser, so that any single packet can be switched on or off; nothing is sent to a server. To open the replay locally, run `python -m http.server` in `docs/` and visit `localhost:8000`.
-
-## Installation
-
-```bash
-pip install -e .                    # NumPy and matplotlib only
-python scripts/verify_algebra.py    # order independence and exact revocation, on random payloads
-python -m anytime.reference         # tables and curves from reference/
-
-pip install -e ".[inference]"       # adds PyTorch for the canvas models
-```
-
-Weights, data preparation and the evaluation protocol are described in [`docs/checkpoints.md`](docs/checkpoints.md), [`docs/data.md`](docs/data.md) and [`docs/evaluation.md`](docs/evaluation.md). Training code is not part of this release; every training step supervises the full arrival set and two partial sets, drawn as per-sensor prefixes or as independent packet loss with a keep probability between 0.3 and 0.8 (paper, Section 4).
+The canvas state (H_A, P_A) itself stays fixed in size. To revoke packets by address, the implementation also keeps each active packet's contribution, and that cache grows with the number of packets received. Ablations, structured outages, measurement noise, and the stopping rule are in the paper. Run `python -m anytime.reference` to rebuild both result tables and the arrival curves from the scores in [`reference/`](reference).
 
 ## Citation
 
