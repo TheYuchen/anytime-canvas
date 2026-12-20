@@ -91,8 +91,8 @@
 <div class="why-row">
 <div class="why-text">
   <p data-i18n="why.b3">You want an image from whatever packets have arrived, one that sharpens as more come in. Just as important, the work to absorb a packet should not grow as you add more sensors.</p>
-  <p data-i18n="why.b4">So give every packet the same simple job: paint its own weighted patch onto a small grid laid out like the image. Add each new patch into a running sum, and render an image from that sum whenever you need one.</p>
-  <p data-i18n="why.b5">Addition buys you two things at once: the same set of packets gives the same canvas whatever order they arrived in, and the fusion state keeps a fixed size. And if a packet is flagged as wrong later, keeping its contribution lets you subtract it straight back out.</p>
+  <p data-i18n="why.b4">So give every packet the same simple job: paint its own patch onto a small grid laid out like the image, with a weight for how sure it is. One running sum collects the weighted patches and another the weights, so their ratio is a weighted average of everything that has arrived. A small network turns the sums into an image whenever you need one, at the same cost however many packets or sensors there are.</p>
+  <p data-i18n="why.b5">Addition buys you two things at once: the same set of packets gives the same canvas whatever order they arrived in, and the canvas keeps a fixed size. To take a packet back out later, you also keep that packet's contribution and subtract it; with only the sum, you would have to rebuild from the other packets.</p>
   <p data-i18n="why.b6">In the toy below, each sensor draws hand-made arcs using geometry alone. In the real model, training teaches the network where each packet should land and how to build a good image even from an early sum.</p>
 </div>
 <figure class="demo" id="demo-toy">
@@ -101,7 +101,7 @@
     <p class="demo-inst" data-i18n="why.toy.inst">Click sensors around the ring in any order to add their arcs to the grid.</p>
     <p class="demo-read" id="toy-read" aria-live="polite"></p>
     <p class="demo-acts" id="toy-acts"></p>
-    <p class="demo-cap" data-i18n="why.toy.cap">This sketch imitates classical back-projection, which scores 22.8 dB on complete photoacoustic data against 31.91 dB for the canvas. The real model learns each packet's pattern and weight from the packet, its sensor and its slot.</p>
+    <p class="demo-cap" data-i18n="why.toy.cap">This sketch imitates classical back-projection, which scores 22.8 dB on complete photoacoustic data against 31.91 dB for the canvas. The real model learns each packet's patch and weight from the packet, its sensor and its slot (which of the sensor's eight packets it is), and keeps the same bookkeeping.</p>
   </figcaption>
 </figure>
 </div>
@@ -165,7 +165,7 @@
 </div>
 <div class="about-col">
   <h2 id="about" data-i18n="about.h2">About this page</h2>
-  <p class="fine" id="about0" data-i18n="why.about">This page mixes three things: replayed model outputs, the simulated channel model running in your browser, and hand-made sketches.</p>
+  <p class="fine" id="about0" data-i18n="why.about">On this page you see replayed model outputs, a channel simulation running in your browser, one hand-made sketch and, if you ask for it, the canvas model itself running in your browser.</p>
   <p class="fine" id="about1">The replay shows images pre-rendered by the paper's models and stored in <a href="https://github.com/TheYuchen/anytime-canvas/tree/main/docs/data">data/</a>. If you click "Run the model in this browser", the canvas model runs locally on your machine and sends nothing over the network. Arrival times come from one simulated session of an underwater acoustic channel: 500 bit/s, 128-byte packets, 20% loss, and a 10 s resend delay for lost packets. Because each packet takes 2.048 s, arrivals fall on a regular grid and sessions often end at the same timestamp. All scores are PSNR against each sample's ground truth.</p>
   <p class="fine" id="about2">Each sensor is drawn where its packets place their weight: in a ring around the photoacoustic image, and along the top of the seismic section. Photoacoustic samples come from the OADAT simulated cylinders dataset (CC BY-NC 4.0); seismic samples come from OpenFWI CurveVel-A (CC BY-NC-SA 4.0). See <a href="data/LICENSE">data/LICENSE</a>. Set in Source Serif 4 (<a href="fonts/OFL.txt">SIL Open Font License</a>).</p>
   <p class="fine" id="about3" hidden></p>

@@ -22,7 +22,7 @@ Queremos reconstruir una imagen en cualquier momento con los paquetes disponible
 
 El modelo procesa cada paquete por separado y dibuja su patrón con pesos en una pequeña cuadrícula alineada con la imagen. Cada nueva contribución se suma a las anteriores. Cuando se necesita una imagen, se reconstruye a partir de la suma acumulada.
 
-Al sumar, los mismos paquetes dan el mismo lienzo en cualquier orden y el estado de fusión mantiene un tamaño fijo. Si más tarde se detecta un paquete erróneo, basta con restar la contribución guardada.
+Al sumar, los mismos paquetes dan el mismo lienzo en cualquier orden y el estado de fusión mantiene un tamaño fijo. Si más tarde se detecta un paquete erróneo, podemos retirarlo con una sola resta siempre que hayamos guardado su contribución.
 
 <img src="docs/media/toy.png" width="560" alt="Ejemplo de retroproyección de tres fuentes puntuales. Un paquete dibuja arcos, dos dejan varios cruces posibles y ocho permiten distinguir tres puntos.">
 

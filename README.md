@@ -22,7 +22,7 @@ What you want is an image from whatever has arrived, one that improves with ever
 
 Our model gives every packet the same job: map it, on its own, to a weighted patch on a small grid laid out like the image, add the patch to a running sum, and render from that sum whenever you like.
 
-Because the fusion is a sum, the same packets give the same canvas in any order, the fusion state keeps a fixed size, and a packet flagged as wrong comes back out with one subtraction.
+Because the fusion is a sum, the same packets give the same canvas in any order, the fusion state keeps a fixed size, and a packet flagged as wrong comes back out with one subtraction if its contribution is kept.
 
 <img src="docs/media/toy.png" width="560" alt="Toy back-projection of three point sources. One reading draws arcs, two leave several possible intersections, and eight bring out three spots.">
 

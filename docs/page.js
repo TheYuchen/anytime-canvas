@@ -190,16 +190,21 @@
   };
   const silentSet = () => silOf(S.off);
   // ---------------- the words under the ring, as functions of the moment and the silenced sensors (also used to reserve their height)
+  function abbrPSNR(h) {                                                // the first PSNR of the reading explains itself on hover
+    const tag = (x) => String(x).replace("PSNR", `<abbr title="${esc(t("psnr.title")).replace(/"/g, "&quot;")}">PSNR</abbr>`);
+    if (h && h.g) { const o = new String(tag(h)); o.g = tag(h.g); return o; }
+    return tag(h);
+  }
   function heroTexts(tm, sil) {
     const r = race(), total = S.dom.nodes * 8, kEnd = r.grid_ms.length - 1, full = r.models.canvas.psnr[kEnd], batchEnd = r.models.batch.psnr[kEnd];
     if (sil) {
       const quiet = r.times_ms.filter((row, j) => sil.has(j)).length, arrived = (S.dom.nodes - quiet) * 8;
-      return { cap: th(`read.silent.${S.dom.domain}`, { q: quiet, a: arrived, n: total, dot: DOT, db: db(S.sample.free.psnr[sil.k]) }, quiet),
+      return { cap: abbrPSNR(th(`read.silent.${S.dom.domain}`, { q: quiet, a: arrived, n: total, dot: DOT, db: db(S.sample.free.psnr[sil.k]) }, quiet)),
                verdict: th(`verdict.silent.${S.dom.domain}`, { db: db(full), n: total }) };
     }
     const k = kAt(tm), score = r.models.canvas.psnr[k], arrived = r.times_ms.flat().filter((x) => x <= tm).length;
     const v = { s: sec(r.grid_ms[k]), a: arrived, n: total, dot: DOT, ring: RING, db: db(score) };
-    return { cap: th(!arrived ? "read.none" : arrived < total ? "read.some" : "read.all", v),
+    return { cap: abbrPSNR(th(!arrived ? "read.none" : arrived < total ? "read.some" : "read.all", v)),
              verdict: arrived === total ? th("verdict.all", { db: db(batchEnd) })
                : th("verdict.wait", { s: sec(end() - tm), r: total - arrived, gain: signed(full - score), n: total }, total - arrived) };
   }
@@ -350,7 +355,7 @@
   ["ring", "acts", "jump"].forEach((id) => $(id).addEventListener("pointerdown", () => { touched = true; }, true));
   document.querySelectorAll(".axis").forEach((axis) => {
     const tOf = (ev) => { const b = axis.getBoundingClientRect(); return end() * Math.max(0, Math.min(1, (ev.clientX - b.left) / b.width)); };
-    axis.addEventListener("pointerdown", (ev) => { touched = true; stop(); status(S.off ? esc(t("time.reset")) : "");
+    axis.addEventListener("pointerdown", (ev) => { touched = true; stop(); status(S.off ? esc(t(`time.reset.${S.dom.domain}`)) : "");
       S.off = null; axis.setPointerCapture(ev.pointerId); axis._drag = true; S.t = tOf(ev); paintHero(false); setTimeout(() => status(""), 2500); });
     axis.addEventListener("pointermove", (ev) => { if (axis._drag) { S.t = tOf(ev); paintHero(false); } });
     axis.addEventListener("pointerup", () => { axis._drag = false; });

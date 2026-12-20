@@ -334,3 +334,4 @@ body.is-live .below .tools { display: none; }
   .article.ends { display: grid; grid-template-columns: minmax(0, calc(560px * var(--z))) minmax(0, 1fr); gap: calc(64px * var(--z)); align-items: start; }
   .article.ends .about-col > * { max-width: calc(560px * var(--z)); }
 }
+abbr[title] { text-decoration: underline dotted var(--hollow); text-underline-offset: 0.18em; cursor: help; }
