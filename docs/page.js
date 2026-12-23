@@ -662,8 +662,8 @@
     nx.onclick = () => { stop(); S.sample = list[(i + 1) % list.length]; S.off = null; S.t = Math.min(S.t, end()); buildAll(); writeURL(); }; p.appendChild(nx);
     const note = document.createElement("span"); note.className = "sample-note"; note.textContent = t(`sample.note.${S.dom.domain}`); p.appendChild(note);
   }
-  // the paper's arXiv address, once it is public; until then the first link goes to the citation below
-  const ARXIV_URL = "";
+  // the paper's arXiv address
+  const ARXIV_URL = "https://arxiv.org/abs/2612.32616";
   function paperLink() {
     const a = $("paper-link"); a.textContent = "";
     const lab = document.createElement("span"), arrow = document.createElement("span"); arrow.setAttribute("aria-hidden", "true");

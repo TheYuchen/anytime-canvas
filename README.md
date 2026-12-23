@@ -6,7 +6,7 @@ Additive fusion for anytime tomographic imaging.
 
 Yuchen Yuan, Hanhan Wu and Lei Yang, George Mason University. To appear at AAAI 2027.
 
-[Interactive demo](https://theyuchen.github.io/anytime-canvas/) · [Cite](#citation) · [Weights](docs/checkpoints.md#weights)
+[Interactive demo](https://theyuchen.github.io/anytime-canvas/) · [Paper](https://arxiv.org/abs/2612.32616) · [Cite](#citation) · [Weights](docs/checkpoints.md#weights)
 
 <img src="docs/media/ring_pat.gif" width="100%" alt="One photoacoustic session on a simulated acoustic channel. Sixteen sensors around the image send eight packets each; filled dots are packets that have arrived. At 4.1 seconds, with 23 of 128 packets received, the image scores 31.1 dB; waiting 62.3 seconds more for the rest changes the score by 0.5 dB, and a decoder that needs every packet shows nothing until then.">
 

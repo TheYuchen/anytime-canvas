@@ -6,7 +6,7 @@ Additive fusion for anytime tomographic imaging.
 
 조지 메이슨 대학교의 Yuchen Yuan, Hanhan Wu, Lei Yang이 쓴 논문으로 AAAI 2027에 게재될 예정입니다.
 
-[대화형 데모](https://theyuchen.github.io/anytime-canvas/?lang=ko) · [인용](#인용) · [모델 가중치](docs/checkpoints.md#weights)
+[대화형 데모](https://theyuchen.github.io/anytime-canvas/?lang=ko) · [논문](https://arxiv.org/abs/2612.32616) · [인용](#인용) · [모델 가중치](docs/checkpoints.md#weights)
 
 <img src="docs/media/ring_pat.gif" width="100%" alt="모의 수중 음향 채널을 이용한 광음향 영상 복원 과정입니다. 영상 주위의 센서 16개가 각각 패킷 8개를 보냅니다. 채워진 점은 도착한 패킷을 나타냅니다. 4.1초에 패킷 128개 중 23개가 도착했고 영상의 PSNR은 31.1 dB입니다. 62.3초를 더 기다려 나머지 패킷을 받으면 PSNR이 0.5 dB 높아집니다. 모든 패킷이 필요한 디코더는 그때까지 영상을 표시할 수 없습니다.">
 

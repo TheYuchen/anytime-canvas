@@ -6,7 +6,7 @@ Additive fusion for anytime tomographic imaging.
 
 Yuchen Yuan、Hanhan Wu 和 Lei Yang，乔治梅森大学。论文将发表于 AAAI 2027。
 
-[交互演示](https://theyuchen.github.io/anytime-canvas/?lang=zh-CN) · [引用](#引用) · [模型权重](docs/checkpoints.md#weights)
+[交互演示](https://theyuchen.github.io/anytime-canvas/?lang=zh-CN) · [论文](https://arxiv.org/abs/2612.32616) · [引用](#引用) · [模型权重](docs/checkpoints.md#weights)
 
 <img src="docs/media/ring_pat.gif" width="100%" alt="模拟水声信道中的一次光声成像。图像周围的 16 个传感器各发送 8 个包，实心点表示已到达的包。4.1 秒时，128 个包中已收到 23 个，图像的 PSNR 为 31.1 dB。再等 62.3 秒收齐其余的包，PSNR 提高 0.5 dB。需要全部数据包的解码器在此之前无法成像。">
 
